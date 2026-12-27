@@ -1,9 +1,7 @@
 # TomodachiPC — *Tomodachi Life: Living the Dream* Static Recompilation
 
-![Platform](https://shields.io)
-![Lifter](https://shields.io)
-![AI Assisted](https://shields.io)
-[![Issues](https://shields.io)](https://github.com)
+> **Platform:** `Windows 10/11 (x64)` &nbsp;|&nbsp; **Lifter:** `Ghidra` &nbsp;|&nbsp; **Codegen:** `qwen2.5-coder:14b` &nbsp;|&nbsp; **Base:** `LAS Recomp`
+> 
 
 
 An unofficial, experimental native Windows PC port of *Tomodachi Life: Living the Dream* (Nintendo Switch) built via static recompilation. This repository is a fork of **LAS Recomp**, adapted to lift and translate the game's ARM binaries into native x86-64 C/C++ code without traditional emulation overhead.
