@@ -1,0 +1,19 @@
+extracted/
+generated/
+build/
+cache/
+*.nsp
+*.xci
+*.nca
+*.nro
+*.nso
+*.dll
+*.exe
+*.o
+*.a
+larecomp.ini
+larecomp.log
+nstool extract/
+tomodachi life nsp/
+*_clean.txt
+*_symbols.csv
