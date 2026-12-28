@@ -1,97 +1,80 @@
-# TomodachiPC — *Tomodachi Life: Living the Dream* Static Recompilation
 
-> **Platform:** `Windows 10/11 (x64)` &nbsp;|&nbsp; **Toolchain:** `MSYS2 UCRT64 + Ghidra` &nbsp;|&nbsp; **Graphics:** `NVN → Vulkan` &nbsp;|&nbsp; **Codegen:** `qwen2.5-coder:14b` &nbsp;|&nbsp; **Base:** `LAS Recomp`
+TomodachiPC
 
-If you are reading this and there are no downloadable files, it is being worked on daily, by up to 3 days after repo goes up, downloadable versions of v1.0.0 and up will be usable :)
- 
-An unofficial, experimental native Windows PC port of *Tomodachi Life: Living the Dream* (`v2_0_0`, Nintendo Switch) built via static recompilation. This repository is a fork of **LAS Recomp**, adapted to lift the game's ARM64 binaries (`rtld`, `main`, `sdk`) into native x86-64 C code without traditional emulation overhead.
+A static recompilation project bringing Tomodachi Life: Living the Dream (Nintendo Switch) natively to Windows PC (x86-64) with a Vulkan graphics backend and SDL3 input/windowing layer.
+Disclaimer: This repository contains zero copyrighted Nintendo assets, game binaries, encryption keys, or generated game source code. To build and run TomodachiPC, you must supply your own legally dumped copy of Tomodachi Life: Living the Dream (exefs and romfs).
 
-> **⚠️ Disclaimer:** This project is for educational and preservation purposes only. It contains **no copyrighted game assets, ROMs, or keys**. You must provide your own legally dumped copy of *Tomodachi Life: Living the Dream* to generate and run the native Windows executable.
+Project Architecture
 
----
+TomodachiPC lifts the game's AArch64 NSO binaries (rtld, main, sdk) ahead-of-time into portable C source code, compiles them into a native Windows game library (lasgame.dll), and links them against a custom C/C++ Nintendo Switch OS & NVN graphics runtime (lasrecomp.exe).
+• Static Lifter (tools/): Decodes AArch64 instructions via Capstone/Unicorn, lowers ARM64/NEON SIMD operations into C, and splits functions into parallel compilation units (generated/).
+• OS & HLE Runtime (runtime/): Emulates Switch Horizon OS primitives (threads, mutexes, events, virtual memory layout at 0x70_0000_0000), IPC services, file system (romfs:/ and save:/), audio (nn::audio), and HID input (nn::hid).
+• Graphics Backend (runtime/nvn/vulkan/): Translates Maxwell/NVN GPU commands and Switch shaders into SPIR-V / Vulkan 1.3 pipelines using shaderc and Vulkan Memory Allocator (VMA).
 
-## 🤖 AI-Assisted Development Note
+Current Status
 
-Large portions of **TomodachiPC**—including Ghidra symbol extraction, `gen.py` lifter adaptations, Zelda runtime stripping, Switch HLE service stubs, and Vulkan translation shims—were heavily generated and iterated on using **`qwen2.5-coder:14b`** running locally. 
+• Phase 1 — Binary Extraction & Analysis: NSO decompression (main, sdk, rtld), symbol & subsystem mapping (nn::audio, nn::os, nn::hid, nn::mii, nn::fs, nn::fontll).
+• Phase 2 — Lifter & Toolchain Pipeline: Full AArch64-to-C code generation (230,980 main functions + 46,545 sdk functions) and MSYS2 UCRT64 Clang/LLD build pipeline.
+• Phase 3 — Runtime Boot & Symbol Resolution: DT_GNU_HASH dynamic symbol resolution (23,034 SDK symbols linked), RomFS mounting, and entry-point execution (nn::init::Start).
+• Phase 4 — Service Shims & Boot-to-Title: Stubbing/implementing game-specific services (nn::mii, nn::image, telemetry/network no-ops) and reaching nnMain title screen.
+• Phase 5 — Rendering, Audio & Playability: NVN-to-Vulkan shader/pipeline parity, save data persistence, and full gameplay stability.
 
-While the model accelerated porting architecture and routine subsystem mapping, **expect rough edges, unconventional patterns, and experimental logic** in areas where automated code generation met complex Nintendo Switch SDK calls. Human review, debugging, and pull requests are actively encouraged!
+Prerequisites (Windows x86-64)
 
----
+1. MSYS2 (UCRT64): Install from msys2.org.
+2. Python 3.12 (x64): Install from python.org (required for prebuilt unicorn and capstone wheels).
+3. Your Own Dumped Game Files: Extracted exefs/ (containing main, main.npdm, rtld, sdk) and romfs/ folders placed inside extracted/ at the repository root.
 
-## 🗺️ Project Roadmap (~18% Overall — Mid-Phase 2)
+Build Instructions
 
-*Maintainers: Edit the **Status**, **Target %**, or **Task Breakdown** columns below as milestones are completed. Status legend: `🟢 Done`, `🟡 In Progress`, `🔴 Not Started`.*
 
-| Phase | Milestone | Target % | Status | Task Breakdown & Current Progress |
-| :--- | :--- | :--- | :--- | :--- |
-| **Phase 1** | **Extraction & Lifter Setup** | ~10% | 🟢 Done | Extracted `exefs`/`romfs`, pulled `main` symbols via Ghidra, registered *Tomodachi Life* `v2_0_0` build ID, verified `gen.py` lifts C code cleanly, and filtered out Zelda-only symbols in `hle_symbols.txt`. |
-| **Phase 2** | **Full Code Lift & First Windows `.exe` Compile** | ~25% | 🟡 In Progress *(~50%)* | **Done:** Installed MSYS2 UCRT64 (`tools\setup_windows.ps1`) and ran full `make gen` across `rtld`, `main`, and `sdk`.<br>**Next:** Stripping remaining Zelda-specific runtime files (`hookshot.c`, `triforce.c`, etc.) and linking a bare Windows `.exe`. |
-| **Phase 3** | **Booting & IPC/OS Services** | ~45% | 🔴 Not Started | Launching the `.exe` and fixing early crashes in `kernel.c`, `ipc.c`, `fs.c` (mounting `romfs` and save data), and memory/heap setup until the game reaches its main update loop. |
-| **Phase 4** | **Graphics (NVN → Vulkan), Audio & Input** | ~80% | 🔴 Not Started | Translating Tegra NVN GPU commands and Maxwell shaders through `runtime/nvn/vulkan/`, wiring up `nn::audio`, `nn::hid` controller/touch controls, and Mii rendering. |
-| **Phase 5** | **Bug Hunting, Softlocks & Polish** | ~100% | 🔴 Not Started | Fixing shader glitches, audio crackles, crashes, and performance issues until the game plays smoothly from start to finish. |
+1. Clone the Repository (with LF Line Endings)
 
----
+• git clone -c core.autocrlf=false https://github.com<YOUR_USERNAME>/TomodachiPC.git C:\dev\TomodachiPC
+• cd C:\dev\TomodachiPC
 
-## ✨ Key Technical Features (In Development)
+2. Install MSYS2 UCRT64 Toolchain & Dependencies
 
-* **Full Binary Lifting (`gen.py`):** Translates Switch `rtld`, `main`, and `sdk` executables (`v2_0_0`) into native C code using Ghidra symbol mappings and a custom `hle_symbols.txt`.
-* **MSYS2 UCRT64 Native Toolchain:** Automated Windows environment setup via `tools\setup_windows.ps1` for clean GCC/Clang native compilation.
-* **Custom Switch HLE Runtime:** Replaces upstream Zelda-specific runtime modules with *Tomodachi Life* OS service implementations (`kernel.c`, `ipc.c`, `fs.c`).
-* **NVN-to-Vulkan Graphics Pipeline:** Translates Tegra NVN draw calls and Maxwell shaders to native Windows Vulkan via `runtime/nvn/vulkan/`.
-* **Mouse & Controller Support:** Maps desktop mouse cursor inputs directly to touch-screen UI interactions alongside standard gamepad support via `nn::hid`.
+Open the MSYS2 UCRT64 shell and run:
+• pacman -S --needed --noconfirm make zip unzip mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-vulkan-devel mingw-w64-ucrt-x86_64-shaderc mingw-w64-ucrt-x86_64-spirv-tools mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-gdb mingw-w64-ucrt-x86_64-vulkan-memory-allocator mingw-w64-ucrt-x86_64-vulkan-validation-layers mingw-w64-ucrt-x86_64-nasm
 
----
+3. Create the Python Virtual Environment for the Lifter
 
-## 🛠️ Building from Source (Windows)
+From the MSYS2 UCRT64 shell (pointing to your Windows Python 3.12 executable):
+• /c/Users/<YOUR_USER>/AppData/Local/Programs/Python/Python312/python.exe -m venv tools/venv
+• tools/venv/Scripts/python.exe -m pip install lz4 capstone unicorn
 
-### Prerequisites
-* **OS:** Windows 10 / 11 (64-bit)
-* **Toolchain:** MSYS2 (`UCRT64` environment) — installed automatically via `tools\setup_windows.ps1`
-* **Analysis Tool:** [Ghidra](https://ghidra-sre.org) (for initial symbol extraction)
-* **Graphics SDK:** [Vulkan SDK](https://lunarg.com)
-* **Game Files:** A legally obtained dump of *Tomodachi Life: Living the Dream* (`v2_0_0`, extracted to `exefs` and `romfs`)
+4. Place Your Game Files
 
-### Setup & Build Steps
+Place your extracted game directories into extracted/ in the repository root:
+• TomodachiPC/extracted/exefs/ containing main, main.npdm, rtld, and sdk
+• TomodachiPC/extracted/romfs/ containing the extracted RomFS folders
 
-1. **Clone the repository:**
-   ```powershell
-   git clone --recursive https://github.com
-   cd TomodachiPC
-   ```
+5. Lift & Compile
 
-2. **Set up the Windows MSYS2 UCRT64 environment:**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File tools\setup_windows.ps1
-   ```
+• Lift the Switch binaries into C source code under generated/ (one-time): make gen
+• Compile the runtime and lifted game library into build/lasrecomp.exe and build/lasgame.dll: make -j4
+• (Note: Use -j4 or -j8 on systems with 16–20 GB RAM to avoid memory exhaustion during parallel C compilation.)
 
-3. **Place your dumped game files:**
-   Copy your extracted `v2_0_0` `exefs` and `romfs` folders into the expected input directory and ensure your `hle_symbols.txt` is in place.
+Running
 
-4. **Generate the lifted C code (`rtld`, `main`, `sdk`):**
-   Open the **MSYS2 UCRT64** terminal in the project root and run:
-   ```bash
-   make gen
-   ```
+Launch the executable from the MSYS2 UCRT64 shell (or with C:\msys64\ucrt64\bin on your Windows PATH):
+• ./build/lasrecomp.exe extracted
 
-5. **Compile the Windows executable *(WIP — Phase 2)*:**
-   ```bash
-   make
-   ```
+Repository Hygiene & Legal Notice
 
----
+Before committing or pushing changes to GitHub, ensure your .gitignore excludes all game dumps, extracted assets, and generated C files:
+• extracted/
+• generated/
+• build/
+• *.nsp
+• *.xci
+• *.nca
+• *.nro
+• *.nso
 
-## 🤝 Contributing
+Acknowledgments & License
 
-Because **TomodachiPC** is actively mid-port and relies heavily on `qwen2.5-coder:14b` output, contributions are especially welcome in the following areas:
-* **Phase 2 Cleanup:** Helping purge leftover upstream Zelda runtime dependencies (`hookshot.c`, `triforce.c`, etc.) to achieve a clean `.exe` link.
-* **HLE Service Stubs:** Auditing AI-generated C code in `kernel.c`, `ipc.c`, and `fs.c` ahead of Phase 3 boot testing.
-* **Ghidra Symbols & NVN Shaders:** Refining `hle_symbols.txt` and Maxwell-to-SPIR-V shader translation in `runtime/nvn/vulkan/`.
-
----
-
-## 🙏 Acknowledgements
-
-* Upstream **LAS Recomp** contributors for the foundational static recompilation framework and `gen.py` lifter.
-* The **Ghidra** team and Switch loader plugin developers for binary symbol extraction.
-* The open-source Switch homebrew and reverse-engineering community for documentation on Switch OS services (`nn::*`) and NVN graphics.
-* **Qwen (`qwen2.5-coder:14b`)** for tireless local code generation and refactoring.
+• Built upon the static recompilation runtime, AArch64 lifter, and NVN-to-Vulkan translation architecture pioneered by peiikai/LASRecomp.
+• Uses SDL3, Vulkan / VMA / shaderc, Dear ImGui, FFmpeg, Capstone, and Unicorn.
+• See LICENSE and THIRD-PARTY-NOTICES.txt for full licensing details.
