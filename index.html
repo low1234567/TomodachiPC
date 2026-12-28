@@ -1,0 +1,3894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TomodachiPC — Island Life on Windows</title>
+  <meta name="description" content="TomodachiPC is a charming island life experience built specifically for Windows. Explore the interactive 3D island and grab the latest Windows release." />
+  <meta name="theme-color" content="#39b7ff" />
+
+  <!-- Google Fonts: Fredoka (3DS-style headers/buttons) & Nunito (clean body copy) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- GSAP 3.12.5 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <!-- Three.js 0.160.0 Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-sky: #6bc8ff;
+      --coral: #ff6b6b;
+      --coral-dark: #e64952;
+      --teal: #18b8b0;
+      --blue: #2f9eff;
+      --blue-dark: #1676d2;
+      --yellow: #ffd94a;
+      --yellow-border: #e5ad15;
+      --ink: #23314c;
+      --ink-soft: #56688a;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --pill-bg: rgba(255, 255, 255, 0.9);
+      --border-soft: rgba(255, 255, 255, 0.95);
+      --shadow-card: 0 18px 42px rgba(17, 50, 102, 0.22), 0 4px 12px rgba(17, 50, 102, 0.1);
+      --shadow-pill: 0 8px 22px rgba(17, 50, 102, 0.16);
+      --radius-card: 26px;
+      --radius-pill: 999px;
+      --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+      --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-body);
+      color: var(--ink);
+      background: linear-gradient(180deg, #4db4ff 0%, #9adfff 65%, #37c7e8 100%);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* HUD Wrapper */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 16px 16px;
+    }
+
+    .hud-layer button,
+    .hud-layer a,
+    .hud-layer select,
+    .interactive-surface {
+      pointer-events: auto;
+    }
+
+    /* Top Control Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      background: var(--pill-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-pill);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+    }
+
+    .controls-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-pill {
+      appearance: none;
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      background: var(--pill-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      border-radius: var(--radius-pill);
+      padding: 8px 14px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(17, 50, 102, 0.2);
+      background: #ffffff;
+    }
+
+    .ctrl-pill:active {
+      transform: translateY(1px) scale(0.96);
+    }
+
+    .ctrl-pill.is-off {
+      color: #6b7b99;
+      background: rgba(235, 241, 250, 0.85);
+    }
+
+    .tod-segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      background: var(--pill-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-pill);
+      pointer-events: auto;
+    }
+
+    .tod-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tod-btn:hover {
+      color: var(--ink);
+    }
+
+    .tod-btn.active {
+      background: linear-gradient(180deg, #ffdf64 0%, #ffc82c 100%);
+      color: #4b2d00;
+      box-shadow: 0 3px 8px rgba(217, 145, 0, 0.35);
+    }
+
+    .tod-btn[data-tod="sunset"].active {
+      background: linear-gradient(180deg, #ff9966 0%, #ff5e62 100%);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(230, 82, 65, 0.38);
+    }
+
+    .tod-btn[data-tod="night"].active {
+      background: linear-gradient(180deg, #3c4f8f 0%, #24305e 100%);
+      color: #ffe891;
+      box-shadow: 0 3px 8px rgba(24, 34, 72, 0.45);
+    }
+
+    .cam-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .cam-select {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      background: var(--pill-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      border-radius: var(--radius-pill);
+      padding: 8px 30px 8px 14px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-pill);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+    }
+
+    .cam-select:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    .cam-select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 12px;
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+      pointer-events: none;
+    }
+
+    /* Main Workspace Area */
+    .main-area {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      min-height: 0;
+    }
+
+    /* Hero Download Card */
+    .hero-card {
+      width: 356px;
+      max-width: 100%;
+      max-height: calc(100vh - 102px);
+      overflow-y: auto;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 3px solid #ffffff;
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 20px 20px 18px;
+      position: relative;
+      transform-origin: left center;
+      transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(47, 158, 255, 0.35) transparent;
+    }
+
+    .hero-card::-webkit-scrollbar {
+      width: 6px;
+    }
+    .hero-card::-webkit-scrollbar-thumb {
+      background: rgba(47, 158, 255, 0.35);
+      border-radius: 999px;
+    }
+
+    .hero-card.is-hidden {
+      opacity: 0;
+      transform: translateX(-32px) scale(0.92);
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .hide-card-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      border: 1.5px solid #e1ebf7;
+      background: #f4f8ff;
+      color: var(--ink-soft);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+    }
+
+    .hide-card-btn:hover {
+      background: #e6f1ff;
+      color: var(--blue-dark);
+      transform: scale(1.04);
+    }
+
+    .show-card-pill {
+      position: fixed;
+      left: 16px;
+      bottom: 20px;
+      z-index: 15;
+      border: 2.5px solid #ffffff;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f8ff 100%);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 11px 18px;
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(18px) scale(0.9);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .show-card-pill.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .show-card-pill:hover {
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .brand-badges {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      padding-right: 70px;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(180deg, #ffe77a 0%, #ffd23f 100%);
+      border: 1.5px solid var(--yellow-border);
+      color: #5b3800;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.76rem;
+      box-shadow: 0 2px 6px rgba(229, 173, 21, 0.3);
+    }
+
+    .win-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: #e8f3ff;
+      border: 1.5px solid #b9dcff;
+      color: #155aa8;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.74rem;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 2.08rem;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.015em;
+      background: linear-gradient(180deg, #2794ff 0%, #1562d6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-title-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ff8585 0%, #ff5252 100%);
+      box-shadow: 0 2px 6px rgba(255, 82, 82, 0.45);
+      flex-shrink: 0;
+    }
+
+    .hero-subtitle {
+      margin: 8px 0 14px;
+      font-size: 0.92rem;
+      line-height: 1.48;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .hero-subtitle strong {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    /* Primary Download Button */
+    .download-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 18px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(180deg, #ff7c7c 0%, #ff5358 100%);
+      color: #ffffff;
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.02rem;
+      box-shadow: 0 7px 0 var(--coral-dark), 0 14px 24px rgba(230, 73, 82, 0.3);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .download-btn::before {
+      content: '';
+      position: absolute;
+      inset: 2px 6px auto 6px;
+      height: 44%;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+
+    .download-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 9px 0 var(--coral-dark), 0 18px 28px rgba(230, 73, 82, 0.36);
+      filter: brightness(1.03);
+    }
+
+    .download-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 var(--coral-dark), 0 6px 12px rgba(230, 73, 82, 0.25);
+    }
+
+    .win-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .asset-meta {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .meta-tile {
+      background: #f4f8ff;
+      border: 1.5px solid #e1ecfb;
+      border-radius: 12px;
+      padding: 6px 6px;
+      text-align: center;
+    }
+
+    .meta-label {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6b80a6;
+    }
+
+    .meta-value {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .secondary-links {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .sec-link {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.78rem;
+      color: #1f6ec9;
+      background: #eef6ff;
+      border: 1.5px solid #d5e8ff;
+      border-radius: 11px;
+      padding: 7px 8px;
+      transition: background-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .sec-link:hover {
+      background: #dfeeff;
+      transform: translateY(-1px);
+    }
+
+    /* Island Bulletin Box */
+    .bulletin {
+      margin-top: 14px;
+      background: linear-gradient(180deg, #fffdf4 0%, #fff7db 100%);
+      border: 2px solid #f5dfa0;
+      border-radius: 16px;
+      padding: 11px 13px;
+    }
+
+    .bulletin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .bulletin-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #7c4f00;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bulletin-date {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #a67621;
+    }
+
+    .bulletin-body {
+      max-height: 112px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: #5c4520;
+      font-weight: 600;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(186, 134, 24, 0.35) transparent;
+    }
+
+    .bulletin-body ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+    }
+
+    .bulletin-body li {
+      margin-bottom: 3px;
+    }
+
+    .bulletin-body p {
+      margin: 0 0 5px;
+    }
+
+    .windows-tip-strip {
+      margin-top: 11px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: #eff7ff;
+      border: 1.5px dashed #a9cefa;
+      font-size: 0.75rem;
+      line-height: 1.38;
+      color: #27538a;
+      font-weight: 700;
+    }
+
+    /* 3DS-style Speech Bubble Dialogue Box (Bottom-Right) */
+    .dialogue-box {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 378px;
+      max-width: calc(100vw - 32px);
+      background: rgba(255, 255, 255, 0.97);
+      border: 3.5px solid #30a2ff;
+      border-radius: 24px;
+      box-shadow: 0 18px 40px rgba(13, 45, 96, 0.28), 0 0 0 3px rgba(255, 255, 255, 0.92);
+      padding: 16px 18px 14px;
+      transform-origin: bottom right;
+      opacity: 0;
+      transform: translateY(20px) scale(0.88);
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.22s;
+    }
+
+    .dialogue-box.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    .dialogue-box::after {
+      content: '';
+      position: absolute;
+      bottom: -14px;
+      right: 34px;
+      width: 22px;
+      height: 22px;
+      background: #ffffff;
+      border-right: 3.5px solid #30a2ff;
+      border-bottom: 3.5px solid #30a2ff;
+      transform: rotate(45deg);
+      border-bottom-right-radius: 5px;
+    }
+
+    .dialogue-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .speaker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(180deg, #3fb0ff 0%, #2088ef 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 5px 13px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 3px 8px rgba(32, 136, 239, 0.35);
+    }
+
+    .speaker-sub {
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: 0.72rem;
+      color: #6b80a6;
+      background: #f0f6ff;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .dialogue-close {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #e1ebfa;
+      background: #f5f9ff;
+      color: #5c7093;
+      font-size: 0.85rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .dialogue-close:hover {
+      background: #ffe9eb;
+      border-color: #ffb8c0;
+      color: #d93644;
+      transform: scale(1.08);
+    }
+
+    .dialogue-text {
+      min-height: 62px;
+      margin: 0 0 12px;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .dialogue-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dialogue-progress {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #7c90b2;
+    }
+
+    .dialogue-next {
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 8px 18px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #ffffff;
+      background: linear-gradient(180deg, #ff7e7e 0%, #ff5459 100%);
+      box-shadow: 0 4px 0 var(--coral-dark), 0 8px 14px rgba(230, 73, 82, 0.28);
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+
+    .dialogue-next:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 var(--coral-dark), 0 10px 18px rgba(230, 73, 82, 0.34);
+    }
+
+    .dialogue-next:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--coral-dark);
+    }
+
+    /* Subtle Hover Tooltip */
+    .hover-tag {
+      position: fixed;
+      z-index: 12;
+      pointer-events: none;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: rgba(27, 45, 78, 0.88);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(10, 26, 54, 0.3);
+      transform: translate(-50%, -140%);
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .hover-tag.visible {
+      opacity: 1;
+    }
+
+    /* Loading Overlay */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(180deg, #3eaaff 0%, #86d8ff 60%, #2fcbe8 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: #ffffff;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .loading-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loading-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 22px;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      box-shadow: 0 14px 30px rgba(15, 65, 130, 0.25);
+      animation: bounceLoad 0.9s infinite alternate ease-in-out;
+    }
+
+    @keyframes bounceLoad {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-10px) scale(1.06); }
+    }
+
+    .loading-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-shadow: 0 3px 10px rgba(15, 65, 130, 0.22);
+    }
+
+    .loading-sub {
+      font-size: 0.9rem;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    /* Responsive Mobile Adjustments */
+    @media (max-width: 820px) {
+      .hud-layer {
+        padding: 10px 10px 12px;
+      }
+
+      .hint-pill {
+        font-size: 0.78rem;
+        padding: 7px 12px;
+      }
+
+      .ctrl-pill, .cam-select {
+        font-size: 0.78rem;
+        padding: 6px 11px;
+      }
+      .cam-select {
+        padding-right: 26px;
+      }
+
+      .tod-btn {
+        font-size: 0.76rem;
+        padding: 4px 8px;
+      }
+
+      .top-bar {
+        gap: 7px;
+      }
+
+      .controls-cluster {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .main-area {
+        align-items: flex-end;
+        margin-top: 8px;
+      }
+
+      .hero-card {
+        width: 100%;
+        max-height: 48vh;
+        padding: 15px 15px 14px;
+        border-radius: 22px;
+        transform-origin: bottom center;
+      }
+
+      .hero-card.is-hidden {
+        transform: translateY(28px) scale(0.94);
+      }
+
+      .hero-title {
+        font-size: 1.68rem;
+      }
+
+      .bulletin-body {
+        max-height: 78px;
+      }
+
+      .dialogue-box {
+        left: 10px;
+        right: 10px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+        padding: 14px 15px 12px;
+      }
+
+      .dialogue-box::after {
+        display: none;
+      }
+
+      .show-card-pill {
+        left: 12px;
+        bottom: 14px;
+        font-size: 0.84rem;
+        padding: 9px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Splash -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-badge">🏝️</div>
+    <div class="loading-title">TomodachiPC</div>
+    <div class="loading-sub">Setting sail for the island...</div>
+  </div>
+
+  <!-- Three.js Canvas -->
+  <div id="canvas-container" aria-label="Interactive 3D TomodachiPC Island"></div>
+
+  <!-- Floating Hover Tooltip -->
+  <div class="hover-tag" id="hoverTag"></div>
+
+  <!-- HUD Layer -->
+  <div class="hud-layer">
+    <!-- Top Control Bar -->
+    <header class="top-bar">
+      <div class="hint-pill">🪟 Click apartment windows, Miis, or landmarks to chat!</div>
+
+      <div class="controls-cluster">
+        <button class="ctrl-pill" id="sfxToggle" type="button" aria-pressed="true">🔊 SFX: ON</button>
+        <button class="ctrl-pill" id="raysToggle" type="button" aria-pressed="true">☀️ Sun Rays: ON</button>
+
+        <div class="tod-segmented" role="group" aria-label="Time of Day">
+          <button class="tod-btn active" type="button" data-tod="day">☀️ Day</button>
+          <button class="tod-btn" type="button" data-tod="sunset">🌅 Sunset</button>
+          <button class="tod-btn" type="button" data-tod="night">🌙 Night</button>
+        </div>
+
+        <div class="cam-select-wrap">
+          <select class="cam-select" id="cameraPreset" aria-label="Camera Presets">
+            <option value="island">🏝️ Full Island</option>
+            <option value="apartments">🏢 Apartments</option>
+            <option value="fountain">⛲ Fountain Plaza</option>
+            <option value="beach">🏖️ Beach</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Area with Hero Download Card -->
+    <main class="main-area">
+      <section class="hero-card interactive-surface" id="heroCard" aria-label="TomodachiPC Download Panel">
+        <button class="hide-card-btn" id="hideCardBtn" type="button" title="Collapse panel to explore the island">👁️ Hide</button>
+
+        <div class="brand-badges">
+          <span class="version-badge" id="versionBadge">✨ Loading...</span>
+          <span class="win-badge">⊞ Windows Only</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="hero-title-dot" aria-hidden="true"></span>
+          TomodachiPC
+        </h1>
+
+        <p class="hero-subtitle">
+          A cozy, playful island life experience built specifically for <strong>Windows</strong>. Move into the Mii Apartments, explore the island, and check out the latest community release!
+        </p>
+
+        <a class="download-btn" id="downloadBtn" href="https://github.com/low1234567/TomodachiPC/releases" target="_blank" rel="noopener noreferrer">
+          <svg class="win-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M2 3.5L10.5 2.3V11.2H2V3.5ZM11.8 2.1L22 0.7V11.2H11.8V2.1ZM2 12.5H10.5V21.5L2 20.3V12.5ZM11.8 12.5H22V23.3L11.8 21.9V12.5Z"/>
+          </svg>
+          <span id="downloadBtnLabel">Download for Windows</span>
+        </a>
+
+        <div class="asset-meta">
+          <div class="meta-tile">
+            <span class="meta-label">File Size</span>
+            <span class="meta-value" id="metaSize">— MB</span>
+          </div>
+          <div class="meta-tile">
+            <span class="meta-label">Downloads</span>
+            <span class="meta-value" id="metaDownloads">—</span>
+          </div>
+          <div class="meta-tile">
+            <span class="meta-label">Package</span>
+            <span class="meta-value" id="metaPackage">Windows</span>
+          </div>
+        </div>
+
+        <div class="secondary-links">
+          <a class="sec-link" href="https://github.com/low1234567/TomodachiPC/releases" target="_blank" rel="noopener noreferrer">📦 All Releases</a>
+          <a class="sec-link" href="https://github.com/low1234567/TomodachiPC" target="_blank" rel="noopener noreferrer">⭐ GitHub Repo</a>
+        </div>
+
+        <div class="bulletin">
+          <div class="bulletin-header">
+            <span class="bulletin-title">📰 Island Bulletin</span>
+            <span class="bulletin-date" id="bulletinDate">Latest News</span>
+          </div>
+          <div class="bulletin-body" id="bulletinBody">
+            <p>Checking the island noticeboard for the latest TomodachiPC Windows release notes...</p>
+          </div>
+        </div>
+
+        <div class="windows-tip-strip">
+          💡 <strong>Windows Tip:</strong> Extract the full <code>.zip</code> folder before launching the <code>.exe</code>. If SmartScreen pops up, click <em>More info → Run anyway</em>.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Show Download Window Pill (visible when Hero Card is hidden) -->
+  <button class="show-card-pill" id="showCardBtn" type="button">
+    🏝️ Show Download Window
+  </button>
+
+  <!-- Nintendo 3DS-style Speech Bubble Dialogue Box -->
+  <aside class="dialogue-box" id="dialogueBox" role="dialog" aria-live="polite" aria-label="Island Dialogue">
+    <div class="dialogue-head">
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+        <span class="speaker-pill" id="speakerName">🏢 Room 101</span>
+        <span class="speaker-sub" id="speakerSub">Resident</span>
+      </div>
+      <button class="dialogue-close" id="dialogueClose" type="button" aria-label="Close dialogue">✕</button>
+    </div>
+    <p class="dialogue-text" id="dialogueText"></p>
+    <div class="dialogue-foot">
+      <span class="dialogue-progress" id="dialogueProgress">1 / 2</span>
+      <button class="dialogue-next" id="dialogueNext" type="button">Next ▶</button>
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. WEB AUDIO API — SYNTHESIZED 3DS / MARIMBA UI SFX
+    // =========================================================================
+    const sfxState = { enabled: true, ctx: null };
+
+    function ensureAudioCtx() {
+      if (!sfxState.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        sfxState.ctx = new AudioCtx();
+      }
+      if (sfxState.ctx.state === 'suspended') {
+        sfxState.ctx.resume().catch(() => {});
+      }
+      return sfxState.ctx;
+    }
+
+    function playTone(freq, duration = 0.14, type = 'triangle', gainPeak = 0.12, delay = 0, slideTo = null) {
+      if (!sfxState.enabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo !== null) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.03);
+    }
+
+    const SFX = {
+      pop() {
+        playTone(523.25, 0.11, 'sine', 0.12, 0, 783.99);
+        playTone(1046.5, 0.09, 'triangle', 0.06, 0.03);
+      },
+      windowChime() {
+        playTone(587.33, 0.16, 'triangle', 0.11, 0);
+        playTone(880.0, 0.2, 'sine', 0.1, 0.06);
+        playTone(1174.66, 0.24, 'sine', 0.07, 0.12);
+      },
+      miiVoice() {
+        const notes = [440, 523.25, 659.25, 587.33];
+        const base = notes[Math.floor(Math.random() * notes.length)];
+        playTone(base, 0.09, 'triangle', 0.1, 0, base * 1.18);
+        playTone(base * 1.25, 0.1, 'sine', 0.09, 0.07, base * 1.1);
+      },
+      landmark() {
+        playTone(392.0, 0.18, 'triangle', 0.11, 0);
+        playTone(493.88, 0.18, 'triangle', 0.1, 0.06);
+        playTone(587.33, 0.24, 'sine', 0.1, 0.12);
+      },
+      typeTick() {
+        const f = 540 + Math.random() * 140;
+        playTone(f, 0.032, 'sine', 0.025, 0);
+      },
+      next() {
+        playTone(659.25, 0.09, 'sine', 0.09, 0, 783.99);
+      },
+      close() {
+        playTone(440, 0.1, 'sine', 0.08, 0, 311.13);
+      },
+      tod() {
+        playTone(523.25, 0.16, 'sine', 0.08, 0);
+        playTone(659.25, 0.18, 'sine', 0.08, 0.07);
+        playTone(783.99, 0.28, 'triangle', 0.09, 0.14);
+      },
+      cam() {
+        playTone(330, 0.14, 'sine', 0.07, 0, 494);
+      }
+    };
+
+    // =========================================================================
+    // 2. GITHUB RELEASES LIVE FETCH (low1234567/TomodachiPC)
+    // =========================================================================
+    const REPO_URL = 'https://api.github.com/repos/low1234567/TomodachiPC/releases/latest';
+    const RELEASES_PAGE = 'https://github.com/low1234567/TomodachiPC/releases';
+    const latestReleaseInfo = { version: 'Latest', assetName: 'Windows Build', loaded: false };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatReleaseNotes(md) {
+      if (!md || !md.trim()) {
+        return '<p>Fresh build published on GitHub! Check the Releases page for full details.</p>';
+      }
+      const lines = md.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const html = [];
+      let inList = false;
+      for (const rawLine of lines.slice(0, 22)) {
+        const line = escapeHtml(rawLine)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`(.+?)`/g, '<code>$1</code>');
+        if (/^[-*•]\s+/.test(line)) {
+          if (!inList) { html.push('<ul>'); inList = true; }
+          html.push(`<li>${line.replace(/^[-*•]\s+/, '')}</li>`);
+        } else if (/^#{1,4}\s+/.test(line)) {
+          if (inList) { html.push('</ul>'); inList = false; }
+          html.push(`<p><strong>${line.replace(/^#{1,4}\s+/, '')}</strong></p>`);
+        } else {
+          if (inList) { html.push('</ul>'); inList = false; }
+          html.push(`<p>${line}</p>`);
+        }
+      }
+      if (inList) html.push('</ul>');
+      return html.join('');
+    }
+
+    function formatCount(n) {
+      if (typeof n !== 'number' || Number.isNaN(n)) return '—';
+      if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+      if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+      return n.toLocaleString();
+    }
+
+    async function fetchLatestRelease() {
+      const versionBadge = document.getElementById('versionBadge');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const downloadBtnLabel = document.getElementById('downloadBtnLabel');
+      const metaSize = document.getElementById('metaSize');
+      const metaDownloads = document.getElementById('metaDownloads');
+      const metaPackage = document.getElementById('metaPackage');
+      const bulletinBody = document.getElementById('bulletinBody');
+      const bulletinDate = document.getElementById('bulletinDate');
+
+      try {
+        const res = await fetch(REPO_URL, { headers: { Accept: 'application/vnd.github+json' } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const tag = data.tag_name || data.name || 'Release';
+        versionBadge.textContent = `✨ ${tag}`;
+        latestReleaseInfo.version = tag;
+        latestReleaseInfo.loaded = true;
+
+        if (data.published_at) {
+          const dt = new Date(data.published_at);
+          bulletinDate.textContent = dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const isNotOtherOs = (name) => !/(mac|macos|osx|darwin|linux|appimage|dmg|deb|rpm)/i.test(name);
+        const winAssets = assets.filter(a => a && a.name && isNotOtherOs(a.name));
+
+        // Prefer .exe first, then .zip (Windows package)
+        const primaryAsset =
+          winAssets.find(a => /\.exe$/i.test(a.name)) ||
+          winAssets.find(a => /win.*\.zip$/i.test(a.name)) ||
+          winAssets.find(a => /\.zip$/i.test(a.name)) ||
+          assets.find(a => /\.(exe|zip)$/i.test(a.name)) ||
+          null;
+
+        const totalDownloads = assets.reduce((sum, a) => sum + (a.download_count || 0), 0);
+
+        if (primaryAsset) {
+          const ext = /\.exe$/i.test(primaryAsset.name) ? '.EXE' : (/\.zip$/i.test(primaryAsset.name) ? '.ZIP' : 'WIN');
+          const sizeMB = (primaryAsset.size / (1024 * 1024)).toFixed(1);
+          downloadBtn.href = primaryAsset.browser_download_url;
+          downloadBtnLabel.textContent = `Download for Windows (${ext})`;
+          metaSize.textContent = `${sizeMB} MB`;
+          metaDownloads.textContent = formatCount(primaryAsset.download_count || totalDownloads);
+          metaPackage.textContent = `Windows ${ext}`;
+          latestReleaseInfo.assetName = primaryAsset.name;
+        } else {
+          downloadBtn.href = data.html_url || RELEASES_PAGE;
+          downloadBtnLabel.textContent = 'View Windows Release';
+          metaSize.textContent = 'GitHub';
+          metaDownloads.textContent = totalDownloads > 0 ? formatCount(totalDownloads) : 'New';
+          metaPackage.textContent = 'Windows';
+        }
+
+        bulletinBody.innerHTML = formatReleaseNotes(data.body);
+      } catch (_err) {
+        versionBadge.textContent = '✨ Windows Build';
+        downloadBtn.href = RELEASES_PAGE;
+        downloadBtnLabel.textContent = 'Get Latest Windows Release';
+        metaSize.textContent = 'GitHub';
+        metaDownloads.textContent = 'Live';
+        metaPackage.textContent = 'Windows';
+        bulletinDate.textContent = 'GitHub Releases';
+        bulletinBody.innerHTML =
+          '<p>Visit the official <strong>TomodachiPC Releases</strong> page on GitHub to grab the latest Windows <code>.exe</code> or <code>.zip</code> package and read full patch notes.</p>';
+      }
+    }
+
+    fetchLatestRelease();
+
+    // =========================================================================
+    // 3. DIALOGUE SYSTEM (3DS-STYLE TYPEWRITER)
+    // =========================================================================
+    const dialogueBox = document.getElementById('dialogueBox');
+    const speakerNameEl = document.getElementById('speakerName');
+    const speakerSubEl = document.getElementById('speakerSub');
+    const dialogueTextEl = document.getElementById('dialogueText');
+    const dialogueProgressEl = document.getElementById('dialogueProgress');
+    const dialogueNextBtn = document.getElementById('dialogueNext');
+    const dialogueCloseBtn = document.getElementById('dialogueClose');
+
+    const dialogueState = {
+      lines: [],
+      index: 0,
+      typing: false,
+      timer: null,
+      fullLine: ''
+    };
+
+    function clearTypingTimer() {
+      if (dialogueState.timer !== null) {
+        clearInterval(dialogueState.timer);
+        dialogueState.timer = null;
+      }
+    }
+
+    function renderCurrentLine() {
+      clearTypingTimer();
+      const text = dialogueState.lines[dialogueState.index] || '';
+      dialogueState.fullLine = text;
+      dialogueState.typing = true;
+      dialogueTextEl.textContent = '';
+
+      const total = dialogueState.lines.length;
+      dialogueProgressEl.textContent = `${dialogueState.index + 1} / ${total}`;
+      dialogueNextBtn.textContent = dialogueState.index >= total - 1 ? 'Done ✓' : 'Next ▶';
+
+      let i = 0;
+      dialogueState.timer = setInterval(() => {
+        i += 1;
+        dialogueTextEl.textContent = text.slice(0, i);
+        if (i % 3 === 0 && text[i - 1] !== ' ') {
+          SFX.typeTick();
+        }
+        if (i >= text.length) {
+          clearTypingTimer();
+          dialogueState.typing = false;
+        }
+      }, 20);
+    }
+
+    function openDialogue(speaker, subtitle, lines) {
+      if (!Array.isArray(lines) || lines.length === 0) return;
+      speakerNameEl.textContent = speaker;
+      speakerSubEl.textContent = subtitle || 'Island Friend';
+      dialogueState.lines = lines;
+      dialogueState.index = 0;
+      dialogueBox.classList.add('open');
+      renderCurrentLine();
+    }
+
+    function closeDialogue() {
+      clearTypingTimer();
+      dialogueState.typing = false;
+      dialogueBox.classList.remove('open');
+    }
+
+    dialogueNextBtn.addEventListener('click', () => {
+      if (dialogueState.typing) {
+        clearTypingTimer();
+        dialogueTextEl.textContent = dialogueState.fullLine;
+        dialogueState.typing = false;
+        SFX.next();
+        return;
+      }
+      if (dialogueState.index < dialogueState.lines.length - 1) {
+        dialogueState.index += 1;
+        SFX.next();
+        renderCurrentLine();
+      } else {
+        SFX.close();
+        closeDialogue();
+      }
+    });
+
+    dialogueCloseBtn.addEventListener('click', () => {
+      SFX.close();
+      closeDialogue();
+    });
+
+    // =========================================================================
+    // 4. PROCEDURAL CANVAS TEXTURES (SIGNS, CLOCK, AWNINGS, ICONS, FLARE)
+    // =========================================================================
+    function createSignTexture(title, bgColor, textColor, borderColor, subtitle = '') {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 62px Fredoka, Nunito, sans-serif';
+      ctx.fillText(title, c.width / 2, subtitle ? 68 : 84);
+
+      if (subtitle) {
+        ctx.font = '700 28px Nunito, sans-serif';
+        ctx.globalAlpha = 0.85;
+        ctx.fillText(subtitle, c.width / 2, 118);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createStripeTexture(colorA, colorB, stripes = 6) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const w = c.width / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
+        ctx.fillRect(i * w, 0, w + 1, c.height);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    function createClockTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fffdf7';
+      ctx.beginPath();
+      ctx.arc(128, 128, 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#d9a429';
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.save();
+        ctx.translate(128, 128);
+        ctx.rotate(a);
+        ctx.fillStyle = i % 3 === 0 ? '#1d3c63' : '#5f7696';
+        ctx.fillRect(i % 3 === 0 ? -5 : -3, -104, i % 3 === 0 ? 10 : 6, i % 3 === 0 ? 22 : 13);
+        ctx.restore();
+      }
+
+      // Clock hands
+      ctx.strokeStyle = '#1f3654';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(128, 128);
+      ctx.lineTo(128, 70);
+      ctx.stroke();
+
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(128, 128);
+      ctx.lineTo(175, 118);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.arc(128, 128, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSpeechBubbleTexture(emoji, accentColor) {
+      const c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 160, 160);
+
+      // Soft drop shadow
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 45, 90, 0.22)';
+      ctx.beginPath();
+      ctx.roundRect(22, 26, 116, 86, 36);
+      ctx.fill();
+      ctx.restore();
+
+      // White bubble body
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.roundRect(20, 18, 120, 88, 36);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tail
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(64, 100);
+      ctx.lineTo(80, 128);
+      ctx.lineTo(96, 100);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(64, 104);
+      ctx.lineTo(80, 130);
+      ctx.lineTo(96, 104);
+      ctx.stroke();
+
+      // Cover seam inside bubble
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(52, 88, 56, 18, 6);
+      ctx.fill();
+
+      // Emoji / symbol
+      ctx.font = '700 46px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, 80, 64);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createPlazaTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ece3cf';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Radial stone rings
+      const rings = [248, 224, 180, 134, 90];
+      rings.forEach((r, idx) => {
+        ctx.fillStyle = idx % 2 === 0 ? '#dfd2b7' : '#f4ecda';
+        ctx.beginPath();
+        ctx.arc(256, 256, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c8b896';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      });
+
+      // Radial tile spokes
+      ctx.strokeStyle = 'rgba(165, 146, 114, 0.45)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(256 + Math.cos(a) * 88, 256 + Math.sin(a) * 88);
+        ctx.lineTo(256 + Math.cos(a) * 246, 256 + Math.sin(a) * 246);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRoomPlateTexture(roomNum) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff5dc';
+      ctx.strokeStyle = '#e08b6e';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(4, 4, 120, 56, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#4f3529';
+      ctx.font = '700 34px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(roomNum), 64, 34);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRadialGlowTexture(inner = 'rgba(255,250,220,1)', mid = 'rgba(255,220,120,0.45)', outer = 'rgba(255,190,80,0)') {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 6, 128, 128, 124);
+      g.addColorStop(0.0, inner);
+      g.addColorStop(0.28, mid);
+      g.addColorStop(1.0, outer);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 5. THREE.JS SCENE, RENDERER, CAMERA & ORBIT CONTROLS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x9bdfff, 0.0082);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const isMobile = window.innerWidth <= 820;
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 260);
+    camera.position.set(isMobile ? 0 : -1.5, isMobile ? 18.5 : 14.5, isMobile ? 39.0 : 29.8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(isMobile ? 0 : -2.6, 2.3, 0.3);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 8.5;
+    controls.maxDistance = 58;
+    controls.maxPolarAngle = Math.PI * 0.472;
+    controls.minPolarAngle = 0.18;
+    controls.update();
+
+    // Cancel camera preset tween when the user grabs the scene manually
+    let activeCamTweens = [];
+    controls.addEventListener('start', () => {
+      activeCamTweens.forEach(tw => tw.kill());
+      activeCamTweens = [];
+    });
+
+    // =========================================================================
+    // 6. SKY DOME, SUN/MOON ORB, FLARE & VOLUMETRIC LIGHT SHAFTS
+    // =========================================================================
+    const skyUniforms = {
+      uTopColor: { value: new THREE.Color(0x2d8dff) },
+      uMidColor: { value: new THREE.Color(0x76ceff) },
+      uHorizonColor: { value: new THREE.Color(0xd7f4ff) },
+      uSunDir: { value: new THREE.Vector3(0.45, 0.58, -0.68).normalize() },
+      uSunColor: { value: new THREE.Color(0xfff4c2) },
+      uNightFactor: { value: 0.0 },
+      uTime: { value: 0.0 }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uTopColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform float uNightFactor;
+        uniform float uTime;
+        varying vec3 vWorldPos;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(234.34, 435.345));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y, 0.0, 1.0);
+
+          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.34, h));
+          col = mix(col, uTopColor, smoothstep(0.28, 0.92, h));
+
+          // Soft atmospheric sun/moon glow in sky
+          float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+          col += uSunColor * pow(sunDot, 10.0) * 0.38;
+          col += uSunColor * pow(sunDot, 140.0) * 0.72;
+
+          // Subtle twinkling stars at Night
+          if (uNightFactor > 0.02 && h > 0.08) {
+            vec2 grid = floor(dir.xz / (h + 0.25) * 42.0);
+            float n = hash21(grid);
+            if (n > 0.968) {
+              float twinkle = 0.55 + 0.45 * sin(uTime * 2.6 + n * 180.0);
+              float starAlpha = smoothstep(0.08, 0.35, h) * uNightFactor * twinkle;
+              col += vec3(0.92, 0.95, 1.0) * starAlpha * 0.95;
+            }
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(145, 32, 20), skyMat);
+    scene.add(skyDome);
+
+    // Sun / Moon orb + radial flare sprite
+    const sunGroup = new THREE.Group();
+    sunGroup.position.set(28, 34, -40);
+    scene.add(sunGroup);
+
+    const sunOrbMat = new THREE.MeshBasicMaterial({ color: 0xfff6c7, fog: false });
+    const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(3.2, 28, 28), sunOrbMat);
+    sunGroup.add(sunOrb);
+
+    const flareTex = createRadialGlowTexture('rgba(255,253,230,1)', 'rgba(255,220,120,0.48)', 'rgba(255,190,80,0)');
+    const sunFlareMat = new THREE.SpriteMaterial({
+      map: flareTex,
+      color: 0xffe9a6,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      fog: false
+    });
+    const sunFlare = new THREE.Sprite(sunFlareMat);
+    sunFlare.scale.set(26, 26, 1);
+    sunGroup.add(sunFlare);
+
+    // Feathered Volumetric Light Shafts (custom Fresnel gradient shader — no wireframe lines)
+    const sunRaysGroup = new THREE.Group();
+    scene.add(sunRaysGroup);
+
+    const shaftUniforms = {
+      uColor: { value: new THREE.Color(0xfff1bf) },
+      uOpacity: { value: 0.16 },
+      uTime: { value: 0.0 }
+    };
+
+    const shaftMat = new THREE.ShaderMaterial({
+      uniforms: shaftUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vNormalW;
+        varying vec3 vViewDir;
+        void main() {
+          vUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vNormalW;
+        varying vec3 vViewDir;
+        void main() {
+          // Soft Fresnel edge fade so cone edges never look sharp
+          float edge = pow(abs(dot(vNormalW, vViewDir)), 1.65);
+          // Fade smoothly at top and bottom of beam
+          float vertical = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.55, vUv.y);
+          // Gentle shimmering dust streaks along the beam
+          float streak = 0.72 + 0.28 * sin(vUv.x * 18.84 + uTime * 0.45);
+          float alpha = edge * vertical * streak * uOpacity;
+          gl_FragColor = vec4(uColor, alpha);
+        }
+      `
+    });
+
+    const shaftConfigs = [
+      { target: new THREE.Vector3(0, 1.0, -1.5), topR: 1.8, botR: 7.4, opacityScale: 1.0 },
+      { target: new THREE.Vector3(-5.8, 1.0, 1.8), topR: 1.2, botR: 5.2, opacityScale: 0.85 },
+      { target: new THREE.Vector3(6.8, 0.6, 4.5), topR: 1.4, botR: 6.2, opacityScale: 0.9 }
+    ];
+
+    const shafts = [];
+    shaftConfigs.forEach(cfg => {
+      const geo = new THREE.CylinderGeometry(cfg.topR, cfg.botR, 1, 24, 1, true);
+      const mesh = new THREE.Mesh(geo, shaftMat);
+      mesh.renderOrder = 3;
+      sunRaysGroup.add(mesh);
+      shafts.push({ mesh, target: cfg.target });
+    });
+
+    function alignSunShafts() {
+      const origin = sunGroup.position;
+      const up = new THREE.Vector3(0, 1, 0);
+      shafts.forEach(({ mesh, target }) => {
+        const dir = new THREE.Vector3().subVectors(origin, target);
+        const len = dir.length();
+        const mid = new THREE.Vector3().addVectors(origin, target).multiplyScalar(0.5);
+        mesh.position.copy(mid);
+        mesh.scale.set(1, len, 1);
+        mesh.quaternion.setFromUnitVectors(up, dir.normalize());
+      });
+    }
+    alignSunShafts();
+
+    // =========================================================================
+    // 7. LIGHTING (PCFSoftShadowMap + Hemisphere + Warm Bounce PointLight)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xbbe8ff, 0x5ca44b, 0.92);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff6dc, 2.05);
+    sunLight.position.copy(sunGroup.position);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 120;
+    const shBound = 22;
+    sunLight.shadow.camera.left = -shBound;
+    sunLight.shadow.camera.right = shBound;
+    sunLight.shadow.camera.top = shBound;
+    sunLight.shadow.camera.bottom = -shBound;
+    sunLight.shadow.bias = -0.00045;
+    sunLight.shadow.normalBias = 0.032;
+    scene.add(sunLight);
+
+    const bounceLight = new THREE.PointLight(0xffcb7f, 0.8, 34, 1.4);
+    bounceLight.position.set(0, 5.2, 5.0);
+    scene.add(bounceLight);
+
+    // =========================================================================
+    // 8. ISLAND CONTOUR MATH (Shared exactly between Beach Mesh & Ocean GLSL)
+    // =========================================================================
+    function islandContourDist(x, z) {
+      const nx = x / 16.2;
+      const nz = (z + 0.2) / 13.4;
+      const angle = Math.atan2(nz, nx);
+      const wobble = 0.06 * Math.sin(angle * 3.0 + 0.4) + 0.04 * Math.cos(angle * 5.0 - 0.8);
+      return Math.hypot(nx, nz) - wobble;
+    }
+
+    // =========================================================================
+    // 9. CUSTOM GLSL OCEAN SHADER (Waves, Normals, Caustics, Foam, Fresnel)
+    // =========================================================================
+    const oceanUniforms = {
+      uTime: { value: 0.0 },
+      uSunDir: { value: sunGroup.position.clone().normalize() },
+      uSunColor: { value: new THREE.Color(0xfff5d4) },
+      uShallowColor: { value: new THREE.Color(0x28e2e6) },
+      uDeepColor: { value: new THREE.Color(0x0f72da) },
+      uHorizonColor: { value: new THREE.Color(0x9bdfff) },
+      uSkyReflectColor: { value: new THREE.Color(0x8fd6ff) },
+      uFoamColor: { value: new THREE.Color(0xf7fdff) },
+      uCausticStrength: { value: 0.46 },
+      uGlintStrength: { value: 1.0 }
+    };
+
+    const oceanMat = new THREE.ShaderMaterial({
+      uniforms: oceanUniforms,
+      transparent: false,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        varying vec3 vNormalW;
+        varying float vShoreDist;
+
+        float islandDist(vec2 p) {
+          float nx = p.x / 16.2;
+          float nz = (p.y + 0.2) / 13.4;
+          float angle = atan(nz, nx);
+          float wobble = 0.06 * sin(angle * 3.0 + 0.4) + 0.04 * cos(angle * 5.0 - 0.8);
+          return length(vec2(nx, nz)) - wobble;
+        }
+
+        // Returns vec3(height, dh/dx, dh/dz)
+        vec3 waveSum(vec2 p, float t) {
+          float h = 0.0;
+          float dx = 0.0;
+          float dz = 0.0;
+
+          // Wave 1
+          vec2 d1 = vec2(0.86, 0.51);
+          float ph1 = dot(p, d1) * 0.42 + t * 1.15;
+          h += sin(ph1) * 0.14;
+          dx += cos(ph1) * 0.14 * 0.42 * d1.x;
+          dz += cos(ph1) * 0.14 * 0.42 * d1.y;
+
+          // Wave 2
+          vec2 d2 = vec2(-0.62, 0.78);
+          float ph2 = dot(p, d2) * 0.65 + t * 1.48;
+          h += sin(ph2) * 0.085;
+          dx += cos(ph2) * 0.085 * 0.65 * d2.x;
+          dz += cos(ph2) * 0.085 * 0.65 * d2.y;
+
+          // Wave 3
+          vec2 d3 = vec2(0.32, -0.95);
+          float ph3 = dot(p, d3) * 1.08 + t * 1.92;
+          h += sin(ph3) * 0.042;
+          dx += cos(ph3) * 0.042 * 1.08 * d3.x;
+          dz += cos(ph3) * 0.042 * 1.08 * d3.y;
+
+          // Wave 4 (fine ripple)
+          vec2 d4 = vec2(-0.92, -0.39);
+          float ph4 = dot(p, d4) * 1.85 + t * 2.55;
+          h += sin(ph4) * 0.018;
+          dx += cos(ph4) * 0.018 * 1.85 * d4.x;
+          dz += cos(ph4) * 0.018 * 1.85 * d4.y;
+
+          return vec3(h, dx, dz);
+        }
+
+        void main() {
+          vec4 wpBase = modelMatrix * vec4(position, 1.0);
+          float sd = islandDist(wpBase.xz);
+          vShoreDist = sd;
+
+          // Gently calm waves right next to shore
+          float amp = smoothstep(0.84, 1.32, sd);
+          vec3 w = waveSum(wpBase.xz, uTime);
+          wpBase.y += w.x * amp;
+
+          vWorldPos = wpBase.xyz;
+          vNormalW = normalize(vec3(-w.y * amp, 1.0, -w.z * amp));
+          gl_Position = projectionMatrix * viewMatrix * wpBase;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uShallowColor;
+        uniform vec3 uDeepColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uSkyReflectColor;
+        uniform vec3 uFoamColor;
+        uniform float uCausticStrength;
+        uniform float uGlintStrength;
+
+        varying vec3 vWorldPos;
+        varying vec3 vNormalW;
+        varying float vShoreDist;
+
+        vec2 hash22(vec2 p) {
+          p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+          return fract(sin(p) * 43758.5453);
+        }
+
+        // Voronoi cellular caustics
+        float voronoiCaustic(vec2 uv, float t) {
+          vec2 n = floor(uv);
+          vec2 f = fract(uv);
+          float md = 8.0;
+          for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+              vec2 g = vec2(float(i), float(j));
+              vec2 o = hash22(n + g);
+              o = 0.5 + 0.45 * sin(t * 1.1 + 6.2831 * o);
+              vec2 r = g + o - f;
+              float d = dot(r, r);
+              md = min(md, d);
+            }
+          }
+          return pow(clamp(sqrt(md), 0.0, 1.0), 2.4);
+        }
+
+        float distToSegment(vec2 p, vec2 a, vec2 b) {
+          vec2 pa = p - a;
+          vec2 ba = b - a;
+          float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+          return length(pa - ba * h);
+        }
+
+        void main() {
+          vec3 N = normalize(vNormalW);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uSunDir);
+
+          // Depth gradient from shallow turquoise ring to rich ocean blue
+          float depth = smoothstep(0.90, 1.78, vShoreDist);
+          vec3 waterCol = mix(uShallowColor, uDeepColor, depth);
+
+          // Animated underwater Voronoi caustics in shallow water
+          float shallowMask = (1.0 - smoothstep(0.88, 1.48, vShoreDist));
+          vec2 cUv = vWorldPos.xz * 0.42;
+          float c1 = voronoiCaustic(cUv + vec2(uTime * 0.06, -uTime * 0.05), uTime);
+          float c2 = voronoiCaustic(cUv * 1.35 - vec2(uTime * 0.08, uTime * 0.04), -uTime * 0.85);
+          float caustic = smoothstep(0.28, 0.92, (c1 + c2) * 0.65) * shallowMask * uCausticStrength;
+          waterCol += mix(uShallowColor, vec3(0.95, 1.0, 1.0), 0.65) * caustic;
+
+          // Subtle micro-shimmer on normal for lively sparkles
+          float micro = sin(vWorldPos.x * 2.4 + uTime * 2.2) * cos(vWorldPos.z * 2.7 - uTime * 1.9);
+          N = normalize(N + vec3(micro * 0.032, 0.0, micro * 0.028));
+
+          // Fresnel sky reflection
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.1);
+          waterCol = mix(waterCol, uSkyReflectColor, fresnel * 0.56);
+
+          // Shoreline foam rings lapping against the beach
+          float waveNoise = sin(vWorldPos.x * 0.9 + uTime * 1.2) * cos(vWorldPos.z * 0.85 - uTime * 1.0) * 0.022;
+          float sdN = vShoreDist + waveNoise;
+          float innerFoam = 1.0 - smoothstep(0.915, 0.985, sdN);
+          float lapBand = sin((sdN - 0.92) * 44.0 - uTime * 2.5);
+          float lapMask = smoothstep(0.35, 0.9, lapBand) * (1.0 - smoothstep(0.95, 1.13, sdN)) * smoothstep(0.89, 0.93, sdN);
+
+          // Foam hugging the wooden pier (from (5.6, 8.8) to (7.2, 15.6))
+          float pierDist = distToSegment(vWorldPos.xz, vec2(5.6, 8.8), vec2(7.2, 15.6));
+          float pierFoam = (1.0 - smoothstep(0.85, 1.38 + sin(uTime * 2.3 + pierDist * 4.0) * 0.14, pierDist))
+                           * smoothstep(0.55, 0.95, vShoreDist);
+
+          float foam = clamp(max(max(innerFoam * 0.92, lapMask * 0.78), pierFoam * 0.58), 0.0, 1.0);
+          waterCol = mix(waterCol, uFoamColor, foam);
+
+          // Sun specular sheen + sharp glints
+          vec3 H = normalize(L + V);
+          float ndh = max(dot(N, H), 0.0);
+          float specBroad = pow(ndh, 38.0) * 0.34;
+          float specSharp = pow(ndh, 320.0) * 1.45;
+          waterCol += uSunColor * (specBroad + specSharp) * uGlintStrength * (1.0 - foam * 0.5);
+
+          // Soft horizon fade matching scene fog
+          float distCam = length(vWorldPos.xz - cameraPosition.xz);
+          float fogFactor = smoothstep(42.0, 132.0, distCam);
+          waterCol = mix(waterCol, uHorizonColor, fogFactor);
+
+          gl_FragColor = vec4(waterCol, 1.0);
+        }
+      `
+    });
+
+    const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(250, 250, 148, 148), oceanMat);
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.y = 0;
+    oceanMesh.receiveShadow = false;
+    scene.add(oceanMesh);
+
+    // =========================================================================
+    // 10. INTERACTION REGISTRY & HELPER FACTORIES
+    // =========================================================================
+    const interactables = [];
+    const windowGlowMaterials = [];
+    const lamppostGlowMaterials = [];
+    const lamppostLights = [];
+    const bobbingBubbles = [];
+    const swayingPalms = [];
+    const animatedMiis = [];
+    const wavingFlags = [];
+
+    function registerInteractable(hitMesh, bounceTarget, data) {
+      hitMesh.userData.interactable = {
+        ...data,
+        bounceTarget,
+        baseScale: bounceTarget.scale.clone(),
+        baseY: bounceTarget.position.y
+      };
+      interactables.push(hitMesh);
+    }
+
+    function createMat(color, roughness = 0.72, metalness = 0.04) {
+      return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    }
+
+    // =========================================================================
+    // 11. ISLAND TERRAIN: SANDY BEACH, GREEN PLATEAU, HILLS & FOOTPATHS
+    // =========================================================================
+    const islandGroup = new THREE.Group();
+    scene.add(islandGroup);
+
+    // Multi-tiered Sandy Beach Mesh matching exact islandContourDist()
+    function buildSculptedDisc(radiusX, radiusZ, segments, heightFn, colorFn) {
+      const geo = new THREE.PlaneGeometry(radiusX * 2, radiusZ * 2, segments, segments);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const colors = [];
+      const col = new THREE.Color();
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const d = islandContourDist(x, z);
+        const y = heightFn(x, z, d);
+        pos.setY(i, y);
+        col.setHex(colorFn(x, z, d, y));
+        colors.push(col.r, col.g, col.b);
+      }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.88,
+        metalness: 0.02
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      return mesh;
+    }
+
+    // Beach & seabed tier (smoothly rises from seabed through golden sand to inner plateau edge)
+    const beachMesh = buildSculptedDisc(
+      22, 19, 88,
+      (x, z, d) => {
+        if (d < 0.70) return 0.56;
+        if (d < 0.84) {
+          const t = (d - 0.70) / 0.14;
+          return 0.56 - t * 0.22; // gentle sandy terrace (y=0.56 -> 0.34)
+        }
+        if (d < 1.05) {
+          const t = (d - 0.84) / 0.21;
+          return 0.34 - t * 0.78; // shoreline slope through y=0
+        }
+        return -0.44 - Math.min((d - 1.05) * 1.8, 1.4);
+      },
+      (x, z, d) => {
+        if (d > 0.99) return 0xdcc084; // wet underwater sand
+        if (d > 0.90) return 0xefd394; // damp shore sand
+        return 0xf8e0a4; // bright warm beach sand
+      }
+    );
+    islandGroup.add(beachMesh);
+
+    // Main Lush Green Plateau + Grass Rim
+    const plateauMesh = buildSculptedDisc(
+      14.8, 12.2, 84,
+      (x, z, d) => {
+        const zShift = z + 0.85;
+        const pd = islandContourDist(x * 1.18, zShift * 1.18);
+        let h = 1.05;
+        if (pd > 0.74) {
+          const t = Math.min((pd - 0.74) / 0.14, 1.0);
+          const smooth = t * t * (3 - 2 * t);
+          h = 1.05 * (1.0 - smooth) + 0.12 * smooth;
+        }
+        return h;
+      },
+      (x, z) => {
+        const zShift = z + 0.85;
+        const pd = islandContourDist(x * 1.18, zShift * 1.18);
+        if (pd > 0.78) return 0xb89668; // earthy cliff rim
+        if (pd > 0.73) return 0x62b44f; // slightly darker edge turf
+        return (Math.sin(x * 0.5) * Math.cos(z * 0.5) > 0.1) ? 0x77cf58 : 0x6dc550;
+      }
+    );
+    plateauMesh.position.y = 0.0;
+    islandGroup.add(plateauMesh);
+
+    // Elevated Back Grassy Hills (cleanly behind Apartments, Town Hall, and Shops)
+    function addHill(x, z, radius, height, topFlat = 0.0) {
+      const topR = radius * topFlat;
+      const geo = new THREE.CylinderGeometry(Math.max(topR, radius * 0.48), radius, height, 32, 4);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const normY = (vy + height / 2) / height;
+        if (normY < 0.96) {
+          const curve = Math.cos(normY * Math.PI * 0.42);
+          const scale = topFlat > 0.1 ? (1.0 - normY * 0.25) : Math.max(curve * 1.12, 0.35);
+          const bump = 1.0 + 0.05 * Math.sin(Math.atan2(vz, vx) * 4.0);
+          pos.setX(i, vx * bump * (normY > 0.05 ? scale : 1.0));
+          pos.setZ(i, vz * bump * (normY > 0.05 ? scale : 1.0));
+        }
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, createMat(0x63bd4d, 0.85));
+      mesh.position.set(x, 1.05 + height / 2 - 0.18, z);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      islandGroup.add(mesh);
+      return mesh;
+    }
+
+    // Center-back Observation Tower Hill (flat terrace at y ≈ 3.85)
+    const towerHill = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 4.35, 3.0, 32), createMat(0x60ba4b, 0.86));
+    towerHill.position.set(2.2, 2.35, -8.5);
+    towerHill.castShadow = true;
+    towerHill.receiveShadow = true;
+    islandGroup.add(towerHill);
+
+    const towerGrassCap = new THREE.Mesh(new THREE.CylinderGeometry(2.96, 2.96, 0.22, 32), createMat(0x7ad65b, 0.82));
+    towerGrassCap.position.set(2.2, 3.86, -8.5);
+    towerGrassCap.receiveShadow = true;
+    islandGroup.add(towerGrassCap);
+
+    // Side decorative rolling hills
+    addHill(-7.6, -7.2, 4.1, 2.15, 0.22);
+    addHill(8.8, -6.2, 3.6, 1.85, 0.25);
+
+    // Winding Dirt/Stone Footpaths connecting Plaza, Buildings, and Beach
+    function addPathSegment(points, width = 1.45, y = 1.075, color = 0xe8d5af) {
+      const mat = createMat(color, 0.9);
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = new THREE.Vector3(points[i][0], y, points[i][1]);
+        const b = new THREE.Vector3(points[i + 1][0], y, points[i + 1][1]);
+        const len = a.distanceTo(b);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, len + width * 0.35), mat);
+        seg.position.copy(a).lerp(b, 0.5);
+        seg.lookAt(b);
+        seg.receiveShadow = true;
+        islandGroup.add(seg);
+
+        // Rounded stepping joint disc
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.5, width * 0.5, 0.06, 16), mat);
+        cap.position.copy(a);
+        cap.receiveShadow = true;
+        islandGroup.add(cap);
+      }
+      const last = points[points.length - 1];
+      const capEnd = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.5, width * 0.5, 0.06, 16), mat);
+      capEnd.position.set(last[0], y, last[1]);
+      capEnd.receiveShadow = true;
+      islandGroup.add(capEnd);
+    }
+
+    // Main footpath: Apartments -> Plaza
+    addPathSegment([[0, 0.1], [0, 3.4]], 1.9);
+    // West path: Plaza -> Town Hall
+    addPathSegment([[-2.4, 4.1], [-4.8, 3.2], [-6.5, 1.4]], 1.35);
+    // East path: Plaza -> Shops & Café
+    addPathSegment([[2.4, 4.1], [5.1, 3.5], [7.2, 2.0]], 1.35);
+    // South-East path: Plaza -> Beach/Pier
+    addPathSegment([[1.9, 6.2], [3.8, 7.6]], 1.35);
+    // Stepping stones across sand toward Pier
+    for (let i = 0; i < 4; i++) {
+      const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.55 - i * 0.04, 0.58, 0.08, 10), createMat(0xd9cbb1, 0.9));
+      stone.position.set(4.1 + i * 0.45, 0.58 - i * 0.03, 7.8 + i * 0.35);
+      stone.receiveShadow = true;
+      islandGroup.add(stone);
+    }
+
+    // Front-Left Beach Stone Steps leading down from plateau
+    for (let i = 0; i < 4; i++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.22, 0.55), createMat(0xd9ccb2, 0.88));
+      step.position.set(-4.3 - i * 0.25, 0.96 - i * 0.15, 7.1 + i * 0.45);
+      step.rotation.y = -0.45;
+      step.castShadow = true;
+      step.receiveShadow = true;
+      islandGroup.add(step);
+    }
+
+    // =========================================================================
+    // 12. THE MII APARTMENTS (CENTERPIECE — 12 CLICKABLE WINDOWS 101–304)
+    // =========================================================================
+    const apartmentsGroup = new THREE.Group();
+    apartmentsGroup.position.set(0, 1.05, -2.0);
+    islandGroup.add(apartmentsGroup);
+
+    // Stone foundation plinth
+    const aptBase = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.46, 4.2), createMat(0xd8cbb6, 0.82));
+    aptBase.position.y = 0.23;
+    aptBase.castShadow = true;
+    aptBase.receiveShadow = true;
+    apartmentsGroup.add(aptBase);
+
+    // Main Cream Building Body
+    const aptBody = new THREE.Mesh(new THREE.BoxGeometry(8.8, 6.45, 3.85), createMat(0xfff1d8, 0.72));
+    aptBody.position.y = 3.68;
+    aptBody.castShadow = true;
+    aptBody.receiveShadow = true;
+    apartmentsGroup.add(aptBody);
+
+    // Coral Floor Trim Bands & Side Corner Pilasters
+    const coralMat = createMat(0xff6f61, 0.62);
+    const coralDarkMat = createMat(0xe5534b, 0.62);
+    [1.72, 3.68, 5.56, 6.9].forEach(by => {
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(9.02, 0.16, 4.02), coralMat);
+      trim.position.y = by;
+      trim.castShadow = true;
+      trim.receiveShadow = true;
+      apartmentsGroup.add(trim);
+    });
+    [-4.36, 4.36].forEach(px => {
+      const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.28, 6.55, 4.0), createMat(0xffd2b8, 0.68));
+      pilaster.position.set(px, 3.68, 0);
+      pilaster.castShadow = true;
+      apartmentsGroup.add(pilaster);
+    });
+
+    // Pitched Coral Roof + Rooftop Patio Deck
+    const roofShape = new THREE.Shape();
+    roofShape.moveTo(-4.75, 0);
+    roofShape.lineTo(0, 1.85);
+    roofShape.lineTo(4.75, 0);
+    roofShape.closePath();
+
+    const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 4.35, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
+    roofGeo.translate(0, 0, -2.175);
+    const aptRoof = new THREE.Mesh(roofGeo, coralDarkMat);
+    aptRoof.position.y = 6.92;
+    aptRoof.castShadow = true;
+    aptRoof.receiveShadow = true;
+    apartmentsGroup.add(aptRoof);
+
+    // Rooftop patio terrace strip with low railings (in front slope / back side)
+    const rooftopDeck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.18, 1.5), createMat(0xebe2d0, 0.8));
+    rooftopDeck.position.set(0, 8.76, -0.1);
+    rooftopDeck.castShadow = true;
+    apartmentsGroup.add(rooftopDeck);
+
+    const railMat = createMat(0xffffff, 0.6);
+    const railPositions = [
+      [0, 9.08, 0.62, 3.2, 0.08, 0.08],
+      [0, 9.08, -0.82, 3.2, 0.08, 0.08],
+      [-1.56, 9.08, -0.1, 0.08, 0.08, 1.48],
+      [1.56, 9.08, -0.1, 0.08, 0.08, 1.48]
+    ];
+    railPositions.forEach(([x, y, z, w, h, d]) => {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), railMat);
+      r.position.set(x, y, z);
+      apartmentsGroup.add(r);
+    });
+    // Cute rooftop skylight cupola / antenna
+    const cupola = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.45, 16), createMat(0x52c2ff, 0.35));
+    cupola.position.set(0, 9.05, -0.1);
+    apartmentsGroup.add(cupola);
+    const roofUmbrella = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.35, 8), createMat(0xffd447, 0.6));
+    roofUmbrella.position.set(-0.95, 9.48, 0.15);
+    apartmentsGroup.add(roofUmbrella);
+    const roofPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 8), createMat(0x8c735b, 0.7));
+    roofPole.position.set(-0.95, 9.1, 0.15);
+    apartmentsGroup.add(roofPole);
+
+    // Entrance Double Doors, Steps & Blue Awning
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.45, 0.2), createMat(0x4b93d6, 0.6));
+    doorFrame.position.set(0, 1.05, 1.94);
+    apartmentsGroup.add(doorFrame);
+
+    const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.25, 0.22), new THREE.MeshStandardMaterial({
+      color: 0xbef0ff,
+      emissive: 0xffe49a,
+      emissiveIntensity: 0.25,
+      roughness: 0.2
+    }));
+    doorGlass.position.set(0, 1.02, 1.95);
+    apartmentsGroup.add(doorGlass);
+    windowGlowMaterials.push({ mat: doorGlass.material, isActive: true, baseDay: 0.12, baseSunset: 0.6, baseNight: 0.9 });
+
+    const blueAwning = new THREE.Mesh(
+      new THREE.BoxGeometry(2.65, 0.16, 1.15),
+      new THREE.MeshStandardMaterial({ map: createStripeTexture('#2f9eff', '#ffffff', 6), roughness: 0.6 })
+    );
+    blueAwning.position.set(0, 1.72, 2.38);
+    blueAwning.rotation.x = 0.28;
+    blueAwning.castShadow = true;
+    apartmentsGroup.add(blueAwning);
+
+    // Welcome steps
+    const aptStep = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 0.9), createMat(0xdfd3be, 0.85));
+    aptStep.position.set(0, 0.12, 2.38);
+    aptStep.receiveShadow = true;
+    apartmentsGroup.add(aptStep);
+
+    // MII APTS Sign
+    const aptSign = new THREE.Mesh(
+      new THREE.BoxGeometry(2.9, 0.72, 0.12),
+      new THREE.MeshStandardMaterial({ map: createSignTexture('MII APTS', '#fff7e6', '#e6534b', '#2f9eff'), roughness: 0.55 })
+    );
+    aptSign.position.set(0, 2.02, 2.02);
+    apartmentsGroup.add(aptSign);
+
+    // 12 Clickable Apartment Windows (3 floors × 4 rooms: 101–104, 201–204, 301–304)
+    const roomData = {
+      101: {
+        name: 'Room 101 — Sam',
+        sub: '1st Floor',
+        active: false,
+        lines: [
+          'Hey neighbor! Welcome to the Mii Apartments on TomodachiPC.',
+          'Remember: TomodachiPC is built specifically for Windows PCs (Windows 10/11 64-bit).',
+          'Grab the latest Windows release from the white download card on the left!'
+        ]
+      },
+      102: {
+        name: 'Room 102 — Pippa',
+        sub: '1st Floor • Chat!',
+        bubble: '❤️',
+        accent: '#ff6b7b',
+        active: true,
+        lines: [
+          'Ooh, you spotted my glowing window! I just moved into Room 102!',
+          'Quick Windows setup tip: right-click the downloaded ZIP file and hit "Extract All..." before opening the .exe.',
+          'Running it straight from inside the ZIP folder can cause missing file errors on Windows!'
+        ]
+      },
+      103: {
+        name: 'Room 103 — Marcus',
+        sub: '1st Floor',
+        active: false,
+        lines: [
+          'Good vibes from Room 103! The fountain sounds so relaxing through my window.',
+          'If Windows Defender SmartScreen pops up on first launch, just click "More info" and then "Run anyway".'
+        ]
+      },
+      104: {
+        name: 'Room 104 — Hana',
+        sub: '1st Floor',
+        active: false,
+        lines: [
+          'Hiya! I love watering my windowsill flowers while watching the turquoise ocean.',
+          'Try switching the Time toggle at the top to Sunset or Night—our windows glow super cozy!'
+        ]
+      },
+      201: {
+        name: 'Room 201 — Benji',
+        sub: '2nd Floor • Chat!',
+        bubble: '🎮',
+        accent: '#30a2ff',
+        active: true,
+        lines: [
+          'Player 2 has entered the chat! Checking out TomodachiPC on Windows?',
+          'For the smoothest gameplay on Windows, keep your graphics drivers updated and close heavy background tabs.',
+          'You can also press the Camera Presets dropdown up top to zoom right into the Fountain or Beach!'
+        ]
+      },
+      202: {
+        name: 'Room 202 — Nora',
+        sub: '2nd Floor',
+        active: false,
+        lines: [
+          'Welcome to Floor 2! The smell of Island Café coffee floats right up here.',
+          'TomodachiPC is made just for Windows, so everything is packaged simply for Windows users.'
+        ]
+      },
+      203: {
+        name: 'Room 203 — Ollie',
+        sub: '2nd Floor • Chat!',
+        bubble: '🎵',
+        accent: '#9b6bff',
+        active: true,
+        lines: [
+          '♪ Do-re-mi-fa-sol! ♪ Did you hear the cozy chimes when you clicked my window?',
+          'You can toggle sound effects ON or OFF anytime with the SFX button in the top bar.',
+          'Check the Island Bulletin on the left card for the newest TomodachiPC Windows patch notes!'
+        ]
+      },
+      204: {
+        name: 'Room 204 — Tess',
+        sub: '2nd Floor',
+        active: false,
+        lines: [
+          'Hey from Room 204! I keep my blinds open so the morning sunlight pours in.',
+          'Hit the "Hide" button on the download card whenever you want a full-screen view of the island!'
+        ]
+      },
+      301: {
+        name: 'Room 301 — Theo',
+        sub: '3rd Floor',
+        active: false,
+        lines: [
+          'Top-floor greetings! I can see all the seagulls circling high above the beach.',
+          'TomodachiPC runs natively on Windows—grab the newest .exe or .zip from our GitHub Releases.'
+        ]
+      },
+      302: {
+        name: 'Room 302 — Momo',
+        sub: '3rd Floor • Chat!',
+        bubble: '⭐',
+        accent: '#ffb31a',
+        active: true,
+        lines: [
+          'Stargazing from Room 302 is the absolute best! Flip the island to Night to see the stars twinkle.',
+          'If you ever run into a quirk on Windows, head over to the GitHub repo linked in the download card!',
+          'Thanks for stopping by my apartment—have fun exploring!'
+        ]
+      },
+      303: {
+        name: 'Room 303 — Kai',
+        sub: '3rd Floor',
+        active: false,
+        lines: [
+          'Whoa, nice view up here! Right next to the Observation Tower on the hill.',
+          'Don’t forget to click the 4 Miis walking around outside—they all have fun Windows tips to share!'
+        ]
+      },
+      304: {
+        name: 'Room 304 — June',
+        sub: '3rd Floor • Chat!',
+        bubble: '💬',
+        accent: '#18b8b0',
+        active: true,
+        lines: [
+          'Knock knock? Come on in! I was just organizing my island scrapbook.',
+          'Quick recap for newcomers: TomodachiPC is built for Windows only—extract the ZIP completely before launching!',
+          'Enjoy your stay on the island!'
+        ]
+      }
+    };
+
+    const windowXCols = [-3.05, -1.02, 1.02, 3.05];
+    const windowYRows = [2.62, 4.52, 6.22];
+    const frameMat = createMat(0xffffff, 0.55);
+    const sillColors = [0xff8c7a, 0x57ccb8, 0xffd166, 0x7fb8ff];
+
+    windowYRows.forEach((wy, floorIdx) => {
+      windowXCols.forEach((wx, colIdx) => {
+        const roomNum = (floorIdx + 1) * 100 + (colIdx + 1);
+        const info = roomData[roomNum];
+
+        const winGroup = new THREE.Group();
+        winGroup.position.set(wx, wy, 1.93);
+        apartmentsGroup.add(winGroup);
+
+        // White window outer frame
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.06, 0.14), frameMat);
+        frame.castShadow = true;
+        winGroup.add(frame);
+
+        // Glowing glass pane
+        const paneMat = new THREE.MeshStandardMaterial({
+          color: info.active ? 0xffe885 : 0x6ec3ee,
+          emissive: info.active ? 0xffb732 : 0x3b86b8,
+          emissiveIntensity: info.active ? 0.85 : 0.08,
+          roughness: 0.25,
+          metalness: 0.05
+        });
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.84, 0.16), paneMat);
+        pane.position.z = 0.01;
+        winGroup.add(pane);
+        windowGlowMaterials.push({
+          mat: paneMat,
+          isActive: info.active,
+          baseDay: info.active ? 0.55 : 0.04,
+          baseSunset: info.active ? 1.15 : 0.36,
+          baseNight: info.active ? 1.65 : 0.55
+        });
+
+        // Window cross mullions
+        const mullV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 0.18), frameMat);
+        mullV.position.z = 0.02;
+        winGroup.add(mullV);
+        const mullH = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.06, 0.18), frameMat);
+        mullH.position.z = 0.02;
+        winGroup.add(mullH);
+
+        // Cute windowsill + colorful planter box
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.12, 0.28), createMat(sillColors[(floorIdx + colIdx) % 4], 0.68));
+        sill.position.set(0, -0.56, 0.09);
+        sill.castShadow = true;
+        winGroup.add(sill);
+
+        // Tiny room number plate next to window sill
+        const plate = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.42, 0.22),
+          new THREE.MeshBasicMaterial({ map: createRoomPlateTexture(roomNum) })
+        );
+        plate.position.set(0, 0.65, 0.08);
+        winGroup.add(plate);
+
+        // Invisible generous click collider for effortless clicking
+        const hitMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.48, 1.24, 0.35),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.position.z = 0.08;
+        winGroup.add(hitMesh);
+
+        registerInteractable(hitMesh, winGroup, {
+          type: 'window',
+          label: `Room ${roomNum}${info.active ? ' • Chat!' : ''}`,
+          speaker: `🏢 ${info.name}`,
+          sub: info.sub,
+          lines: info.lines
+        });
+
+        // Floating white speech-bubble sprite for active rooms
+        if (info.active) {
+          const bubbleSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: createSpeechBubbleTexture(info.bubble || '💬', info.accent || '#ff6b6b'),
+              transparent: true,
+              depthWrite: false
+            })
+          );
+          bubbleSprite.position.set(0, 1.26, 0.42);
+          bubbleSprite.scale.set(0.95, 0.95, 1);
+          winGroup.add(bubbleSprite);
+          bobbingBubbles.push({
+            sprite: bubbleSprite,
+            baseY: 1.26,
+            phase: (floorIdx * 1.7 + colIdx * 0.9)
+          });
+        }
+      });
+    });
+
+    // Side windows on the Apartments for 360° polish
+    [-1, 1].forEach(side => {
+      windowYRows.forEach(wy => {
+        [-0.75, 0.75].forEach(wz => {
+          const sWin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.88), frameMat);
+          sWin.position.set(side * 4.42, wy, wz);
+          apartmentsGroup.add(sWin);
+          const sGlassMat = new THREE.MeshStandardMaterial({
+            color: 0xffe49c,
+            emissive: 0xffba42,
+            emissiveIntensity: 0.3,
+            roughness: 0.25
+          });
+          const sGlass = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.68), sGlassMat);
+          sGlass.position.set(side * 4.43, wy, wz);
+          apartmentsGroup.add(sGlass);
+          windowGlowMaterials.push({ mat: sGlassMat, isActive: false, baseDay: 0.08, baseSunset: 0.55, baseNight: 0.88 });
+        });
+      });
+    });
+
+    // =========================================================================
+    // 13. TOWN HALL (LEFT OF APARTMENTS)
+    // =========================================================================
+    const townHallGroup = new THREE.Group();
+    townHallGroup.position.set(-7.3, 1.05, -0.3);
+    townHallGroup.rotation.y = 0.32;
+    islandGroup.add(townHallGroup);
+
+    const thBase = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.38, 3.2), createMat(0xd4cbb8, 0.84));
+    thBase.position.y = 0.19;
+    thBase.castShadow = true;
+    thBase.receiveShadow = true;
+    townHallGroup.add(thBase);
+
+    const thBody = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.7, 2.8), createMat(0xf8f3e8, 0.72));
+    thBody.position.y = 1.72;
+    thBody.castShadow = true;
+    thBody.receiveShadow = true;
+    townHallGroup.add(thBody);
+
+    // Teal/blue pitched roof
+    const thRoofShape = new THREE.Shape();
+    thRoofShape.moveTo(-2.3, 0);
+    thRoofShape.lineTo(0, 1.35);
+    thRoofShape.lineTo(2.3, 0);
+    thRoofShape.closePath();
+    const thRoofGeo = new THREE.ExtrudeGeometry(thRoofShape, { depth: 3.18, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06 });
+    thRoofGeo.translate(0, 0, -1.59);
+    const thRoof = new THREE.Mesh(thRoofGeo, createMat(0x18a3a8, 0.58));
+    thRoof.position.y = 3.05;
+    thRoof.castShadow = true;
+    townHallGroup.add(thRoof);
+
+    // White classical front columns
+    [-1.4, -0.55, 0.55, 1.4].forEach(cx => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.55, 14), createMat(0xffffff, 0.55));
+      col.position.set(cx, 1.68, 1.56);
+      col.castShadow = true;
+      townHallGroup.add(col);
+    });
+
+    // Civic porch roof pediment + clock emblem
+    const porch = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, 0.8), createMat(0xeef5fa, 0.65));
+    porch.position.set(0, 2.98, 1.55);
+    porch.castShadow = true;
+    townHallGroup.add(porch);
+
+    const clockDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.56, 0.56, 0.14, 28),
+      new THREE.MeshStandardMaterial({ map: createClockTexture(), roughness: 0.4 })
+    );
+    clockDisc.rotation.x = Math.PI / 2;
+    clockDisc.position.set(0, 3.68, 1.64);
+    townHallGroup.add(clockDisc);
+
+    // Double doors & steps
+    const thDoor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.35, 0.14), createMat(0x8c593b, 0.72));
+    thDoor.position.set(0, 1.05, 1.42);
+    townHallGroup.add(thDoor);
+    const thSteps = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 0.75), createMat(0xdcd3c1, 0.84));
+    thSteps.position.set(0, 0.11, 1.92);
+    thSteps.receiveShadow = true;
+    townHallGroup.add(thSteps);
+
+    // Flagpole with animated pennant
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.1, 8), createMat(0xd6dee8, 0.35, 0.5));
+    flagPole.position.set(2.4, 1.05, 1.25);
+    flagPole.castShadow = true;
+    townHallGroup.add(flagPole);
+
+    const flagGeo = new THREE.PlaneGeometry(0.85, 0.5, 6, 1);
+    flagGeo.translate(0.42, 0, 0);
+    const flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ color: 0xffd23f, side: THREE.DoubleSide, roughness: 0.6 }));
+    flagMesh.position.set(2.4, 1.85, 1.25);
+    townHallGroup.add(flagMesh);
+    wavingFlags.push(flagMesh);
+
+    const thCollider = new THREE.Mesh(new THREE.BoxGeometry(4.5, 4.6, 3.6), new THREE.MeshBasicMaterial({ visible: false }));
+    thCollider.position.y = 2.2;
+    townHallGroup.add(thCollider);
+    registerInteractable(thCollider, townHallGroup, {
+      type: 'landmark',
+      label: 'Town Hall',
+      speaker: '🏛️ Town Hall',
+      sub: 'Island Landmark',
+      lines: [
+        'Welcome to Town Hall—the official heart of TomodachiPC Island!',
+        'TomodachiPC is developed specifically for Windows. Every update ships right through our GitHub Releases page!',
+        'Stop by the Island Bulletin on the left card anytime to inspect the newest release version, download count, and patch notes.'
+      ]
+    });
+
+    // =========================================================================
+    // 14. OBSERVATION TOWER (BACK HILL)
+    // =========================================================================
+    const towerGroup = new THREE.Group();
+    towerGroup.position.set(2.2, 3.92, -8.5);
+    islandGroup.add(towerGroup);
+
+    const twBase = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.95, 0.7, 24), createMat(0xebe4d6, 0.75));
+    twBase.position.y = 0.35;
+    twBase.castShadow = true;
+    twBase.receiveShadow = true;
+    towerGroup.add(twBase);
+
+    const twShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.22, 6.2, 24), createMat(0xffffff, 0.55));
+    twShaft.position.y = 3.75;
+    twShaft.castShadow = true;
+    towerGroup.add(twShaft);
+
+    // Coral accent rings
+    [2.0, 4.1, 5.8].forEach(ry => {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.09, 0.35, 24), coralMat);
+      band.position.y = ry;
+      towerGroup.add(band);
+    });
+
+    // Scenic Viewing Deck
+    const deckFloor = new THREE.Mesh(new THREE.CylinderGeometry(1.98, 1.5, 0.5, 28), coralMat);
+    deckFloor.position.y = 6.95;
+    deckFloor.castShadow = true;
+    towerGroup.add(deckFloor);
+
+    const deckGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x99ecff,
+      emissive: 0xffe49a,
+      emissiveIntensity: 0.15,
+      roughness: 0.18,
+      metalness: 0.12
+    });
+    const deckGlass = new THREE.Mesh(new THREE.CylinderGeometry(1.82, 1.82, 1.05, 28), deckGlassMat);
+    deckGlass.position.y = 7.72;
+    towerGroup.add(deckGlass);
+    windowGlowMaterials.push({ mat: deckGlassMat, isActive: true, baseDay: 0.1, baseSunset: 0.65, baseNight: 1.05 });
+
+    const deckCap = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 2.08, 0.72, 28), coralDarkMat);
+    deckCap.position.y = 8.58;
+    deckCap.castShadow = true;
+    towerGroup.add(deckCap);
+
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 2.1, 10), createMat(0xffffff, 0.4));
+    spire.position.y = 9.85;
+    towerGroup.add(spire);
+
+    const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff5a5f });
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), beaconMat);
+    beacon.position.y = 10.95;
+    towerGroup.add(beacon);
+
+    const twCollider = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 10.5, 16), new THREE.MeshBasicMaterial({ visible: false }));
+    twCollider.position.y = 5.0;
+    towerGroup.add(twCollider);
+    registerInteractable(twCollider, towerGroup, {
+      type: 'landmark',
+      label: 'Observation Tower',
+      speaker: '🗼 Observation Tower',
+      sub: 'Scenic Overlook',
+      lines: [
+        'What a breathtaking view! From up here you can spot every beach umbrella, palm tree, and wave.',
+        'Drag with your mouse (or one finger) to orbit around the island, and scroll to zoom right in!',
+        'Fun fact: even the ocean caustics and shoreline foam are rendered live with a custom GLSL shader.'
+      ]
+    });
+
+    // =========================================================================
+    // 15. FOUNTAIN PLAZA (CENTER FOREGROUND) + ANIMATED WATER DROPLETS
+    // =========================================================================
+    const plazaGroup = new THREE.Group();
+    plazaGroup.position.set(0, 1.05, 4.4);
+    islandGroup.add(plazaGroup);
+
+    const plazaTile = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.35, 3.45, 0.1, 36),
+      new THREE.MeshStandardMaterial({ map: createPlazaTexture(), roughness: 0.78 })
+    );
+    plazaTile.position.y = 0.05;
+    plazaTile.receiveShadow = true;
+    plazaGroup.add(plazaTile);
+
+    // Fountain centerpiece
+    const fountainGroup = new THREE.Group();
+    fountainGroup.position.y = 0.1;
+    plazaGroup.add(fountainGroup);
+
+    const fRim = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.62, 0.42, 24), createMat(0xf4eee0, 0.68));
+    fRim.position.y = 0.21;
+    fRim.castShadow = true;
+    fRim.receiveShadow = true;
+    fountainGroup.add(fRim);
+
+    const fWaterMat = new THREE.MeshStandardMaterial({
+      color: 0x35d9f2,
+      emissive: 0x0d74a8,
+      emissiveIntensity: 0.22,
+      roughness: 0.12,
+      metalness: 0.18
+    });
+    const fWater = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 0.44, 24), fWaterMat);
+    fWater.position.y = 0.22;
+    fountainGroup.add(fWater);
+
+    const fPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.25, 16), createMat(0xf7f1e3, 0.65));
+    fPedestal.position.y = 0.8;
+    fPedestal.castShadow = true;
+    fountainGroup.add(fPedestal);
+
+    const fMidBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.45, 0.28, 20), createMat(0xefe6d5, 0.65));
+    fMidBowl.position.y = 1.22;
+    fMidBowl.castShadow = true;
+    fountainGroup.add(fMidBowl);
+
+    const fMidWater = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.08, 20), fWaterMat);
+    fMidWater.position.y = 1.34;
+    fountainGroup.add(fMidWater);
+
+    const fSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.58, 14), createMat(0xffffff, 0.55));
+    fSpout.position.y = 1.62;
+    fountainGroup.add(fSpout);
+
+    // Animated rising/falling water droplets
+    const dropletCount = 44;
+    const droplets = [];
+    const dropGeo = new THREE.SphereGeometry(0.068, 8, 8);
+    const dropMat = new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.9 });
+    for (let i = 0; i < dropletCount; i++) {
+      const m = new THREE.Mesh(dropGeo, dropMat);
+      fountainGroup.add(m);
+      droplets.push({
+        mesh: m,
+        angle: (i / dropletCount) * Math.PI * 2 + Math.random() * 0.35,
+        phase: Math.random(),
+        speed: 0.72 + Math.random() * 0.36,
+        radius: i % 2 === 0 ? 1.12 : 0.64,
+        peakY: i % 2 === 0 ? 2.48 : 2.15
+      });
+    }
+
+    const fCollider = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 2.4, 16), new THREE.MeshBasicMaterial({ visible: false }));
+    fCollider.position.y = 1.1;
+    fountainGroup.add(fCollider);
+    registerInteractable(fCollider, fountainGroup, {
+      type: 'landmark',
+      label: 'Fountain Plaza',
+      speaker: '⛲ Fountain Plaza',
+      sub: 'Island Hangout',
+      lines: [
+        'Splish splash! Miis love gathering around Fountain Plaza to trade jokes and news.',
+        'Need the latest Windows build? Look at the Download card—it pulls live info from GitHub automatically!',
+        'Hit "Sunset" in the top bar for golden hour reflections across the water.'
+      ]
+    });
+
+    // Park Benches around Plaza
+    function addBench(angle, radius = 2.65) {
+      const b = new THREE.Group();
+      b.position.set(Math.sin(angle) * radius, 0.1, Math.cos(angle) * radius);
+      b.rotation.y = angle + Math.PI;
+      const woodMat = createMat(0xb87344, 0.75);
+      const ironMat = createMat(0x2f3c4e, 0.5, 0.4);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.1, 0.42), woodMat);
+      seat.position.y = 0.34;
+      seat.castShadow = true;
+      b.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.36, 0.08), woodMat);
+      back.position.set(0, 0.6, -0.17);
+      back.rotation.x = -0.16;
+      back.castShadow = true;
+      b.add(back);
+      [-0.46, 0.46].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.38), ironMat);
+        leg.position.set(lx, 0.17, 0);
+        b.add(leg);
+      });
+      plazaGroup.add(b);
+    }
+    addBench(-1.25);
+    addBench(1.25);
+    addBench(Math.PI * 0.92, 2.75);
+
+    // Glowing Plaza Lampposts (turn warm bright at Sunset & Night)
+    function addLamppost(parent, x, y, z) {
+      const lp = new THREE.Group();
+      lp.position.set(x, y, z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.15, 10), createMat(0x2c4057, 0.5, 0.45));
+      pole.position.y = 1.07;
+      pole.castShadow = true;
+      lp.add(pole);
+
+      const globeMat = new THREE.MeshStandardMaterial({
+        color: 0xfff8dc,
+        emissive: 0xffc857,
+        emissiveIntensity: 0.2,
+        roughness: 0.2
+      });
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), globeMat);
+      globe.position.y = 2.22;
+      lp.add(globe);
+      lamppostGlowMaterials.push(globeMat);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.18, 12), createMat(0x2c4057, 0.5));
+      cap.position.y = 2.46;
+      lp.add(cap);
+
+      const pt = new THREE.PointLight(0xffcb69, 0.0, 8.5, 1.8);
+      pt.position.y = 2.15;
+      lp.add(pt);
+      lamppostLights.push(pt);
+
+      parent.add(lp);
+    }
+    addLamppost(plazaGroup, -2.9, 0.08, 1.65);
+    addLamppost(plazaGroup, 2.9, 0.08, 1.65);
+    addLamppost(plazaGroup, -2.6, 0.08, -2.15);
+    addLamppost(plazaGroup, 2.6, 0.08, -2.15);
+
+    // =========================================================================
+    // 16. ISLAND SHOPS & CAFÉ (RIGHT SIDE)
+    // =========================================================================
+    const shopsGroup = new THREE.Group();
+    shopsGroup.position.set(7.6, 1.05, 0.7);
+    shopsGroup.rotation.y = -0.34;
+    islandGroup.add(shopsGroup);
+
+    // Shared paved terrace
+    const shopTerrace = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.16, 3.3), createMat(0xe5dbc8, 0.85));
+    shopTerrace.position.y = 0.08;
+    shopTerrace.receiveShadow = true;
+    shopsGroup.add(shopTerrace);
+
+    function createStorefront({ x, w, h, wallColor, roofColor, awningA, awningB, title, subtitle }) {
+      const st = new THREE.Group();
+      st.position.set(x, 0.16, -0.35);
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2.2), createMat(wallColor, 0.7));
+      body.position.y = h / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      st.add(body);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.18, 0.32, 2.42), createMat(roofColor, 0.6));
+      roof.position.y = h + 0.16;
+      roof.castShadow = true;
+      st.add(roof);
+
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(w - 0.1, 0.12, 0.82),
+        new THREE.MeshStandardMaterial({ map: createStripeTexture(awningA, awningB, 6), roughness: 0.6 })
+      );
+      awning.position.set(0, h * 0.6, 1.42);
+      awning.rotation.x = 0.36;
+      awning.castShadow = true;
+      st.add(awning);
+
+      // Glowing shop window + door
+      const winMat = new THREE.MeshStandardMaterial({
+        color: 0xffeeb3,
+        emissive: 0xffc663,
+        emissiveIntensity: 0.3,
+        roughness: 0.25
+      });
+      const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.45, h * 0.36, 0.12), winMat);
+      win.position.set(-w * 0.18, h * 0.34, 1.1);
+      st.add(win);
+      windowGlowMaterials.push({ mat: winMat, isActive: true, baseDay: 0.18, baseSunset: 0.75, baseNight: 1.15 });
+
+      const door = new THREE.Mesh(new THREE.BoxGeometry(w * 0.25, h * 0.48, 0.12), createMat(0x8a5b3b, 0.7));
+      door.position.set(w * 0.24, h * 0.24, 1.1);
+      st.add(door);
+
+      // Sign board
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(w * 0.88, 0.56, 0.12),
+        new THREE.MeshStandardMaterial({ map: createSignTexture(title, '#fffdf5', roofColor, awningA, subtitle), roughness: 0.5 })
+      );
+      sign.position.set(0, h * 0.86, 1.14);
+      st.add(sign);
+
+      shopsGroup.add(st);
+      return st;
+    }
+
+    createStorefront({
+      x: -1.95, w: 1.85, h: 2.35, wallColor: 0xfff3b8, roofColor: 0x2fb36d,
+      awningA: '#ff5e5b', awningB: '#ffffff', title: 'FOOD', subtitle: 'MART'
+    });
+    createStorefront({
+      x: 0.0, w: 1.8, h: 2.65, wallColor: 0xf4dcfb, roofColor: 0x9b59d0,
+      awningA: '#22c1b8', awningB: '#ffffff', title: 'HATS', subtitle: 'SHOP'
+    });
+    createStorefront({
+      x: 1.92, w: 1.85, h: 2.25, wallColor: 0xffe4cc, roofColor: 0xb85f3b,
+      awningA: '#ff705c', awningB: '#fff6e8', title: 'CAFÉ', subtitle: 'ISLAND'
+    });
+
+    // Cute outdoor café umbrella table
+    const cafeTable = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 16), createMat(0xffffff, 0.5));
+    cafeTable.position.set(1.85, 0.62, 1.25);
+    cafeTable.castShadow = true;
+    shopsGroup.add(cafeTable);
+    const cafePed = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.5, 10), createMat(0x5b6b82, 0.5));
+    cafePed.position.set(1.85, 0.36, 1.25);
+    shopsGroup.add(cafePed);
+    const cafePole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.35, 8), createMat(0x8c6342, 0.6));
+    cafePole.position.set(1.85, 1.25, 1.25);
+    shopsGroup.add(cafePole);
+    const cafeUmb = new THREE.Mesh(
+      new THREE.ConeGeometry(0.95, 0.42, 8),
+      new THREE.MeshStandardMaterial({ map: createStripeTexture('#ff705c', '#ffffff', 8), roughness: 0.62 })
+    );
+    cafeUmb.position.set(1.85, 1.9, 1.25);
+    cafeUmb.castShadow = true;
+    shopsGroup.add(cafeUmb);
+
+    const shopCollider = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.2, 3.1), new THREE.MeshBasicMaterial({ visible: false }));
+    shopCollider.position.set(0, 1.5, 0);
+    shopsGroup.add(shopCollider);
+    registerInteractable(shopCollider, shopsGroup, {
+      type: 'landmark',
+      label: 'Shops & Island Café',
+      speaker: '☕ Shops & Café',
+      sub: 'Market Row',
+      lines: [
+        'Welcome to Market Row—Food Mart, Hat Shop, and the cozy Island Café!',
+        'Need a quick break while your Windows download finishes? Order an iced latte and explore the pier!',
+        'All TomodachiPC builds are strictly for Windows PCs—no macOS or Linux setup needed.'
+      ]
+    });
+
+    // =========================================================================
+    // 17. SANDY BEACH, WOODEN PIER, PALM TREES, UMBRELLAS & ROWBOAT
+    // =========================================================================
+    // Wooden Boardwalk Pier extending from front-right beach into the water
+    const pierGroup = new THREE.Group();
+    pierGroup.position.set(5.6, 0.66, 8.8);
+    pierGroup.rotation.y = 0.23; // extends toward (7.2, 15.6)
+    islandGroup.add(pierGroup);
+
+    const plankMatA = createMat(0xb68150, 0.82);
+    const plankMatB = createMat(0xa57142, 0.82);
+    const pierLen = 7.0;
+    const plankCount = 20;
+    for (let i = 0; i < plankCount; i++) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 0.28), i % 2 === 0 ? plankMatA : plankMatB);
+      plank.position.set(0, 0, i * (pierLen / plankCount));
+      plank.castShadow = true;
+      plank.receiveShadow = true;
+      pierGroup.add(plank);
+    }
+
+    // Side stringers
+    [-0.95, 0.95].forEach(sx => {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, pierLen + 0.1), createMat(0x7c5330, 0.85));
+      beam.position.set(sx, -0.1, pierLen / 2 - 0.1);
+      pierGroup.add(beam);
+    });
+
+    // Support pilings extending deep into the sea + rope posts
+    for (let z = 0.5; z <= pierLen - 0.2; z += 1.9) {
+      [-0.95, 0.95].forEach(sx => {
+        const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.0, 10), createMat(0x6c472b, 0.9));
+        piling.position.set(sx, -0.95, z);
+        piling.castShadow = true;
+        pierGroup.add(piling);
+      });
+    }
+    // Cute pier lamp at the tip
+    addLamppost(pierGroup, -0.82, 0.05, pierLen - 0.35);
+
+    // Life preserver ring
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 10, 18), createMat(0xff5b5b, 0.55));
+    ring.position.set(0.85, 0.38, pierLen - 0.35);
+    ring.rotation.y = Math.PI / 2;
+    pierGroup.add(ring);
+
+    // Curved Stylized Palm Trees
+    function addPalmTree(x, y, z, scale = 1.0, rotY = 0) {
+      const palm = new THREE.Group();
+      palm.position.set(x, y, z);
+      palm.rotation.y = rotY;
+      palm.scale.setScalar(scale);
+
+      const trunkMat = createMat(0xa67449, 0.88);
+      const frondMat = createMat(0x41bd4f, 0.72);
+      const segs = 6;
+      let cx = 0, cy = 0;
+      for (let i = 0; i < segs; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.18 - i * 0.015, 0.22 - i * 0.015, 0.68, 9), trunkMat);
+        cx += i * 0.08;
+        cy += 0.58;
+        seg.position.set(cx, cy - 0.25, 0);
+        seg.rotation.z = -0.14 * (i / segs + 0.3);
+        seg.castShadow = true;
+        palm.add(seg);
+      }
+
+      const crown = new THREE.Group();
+      crown.position.set(cx + 0.14, cy + 0.1, 0);
+      palm.add(crown);
+
+      // Coconuts
+      for (let c = 0; c < 3; c++) {
+        const a = (c / 3) * Math.PI * 2;
+        const nut = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), createMat(0x694225, 0.8));
+        nut.position.set(Math.cos(a) * 0.18, -0.1, Math.sin(a) * 0.18);
+        crown.add(nut);
+      }
+
+      // Lush arching frond blades
+      const frondCount = 7;
+      for (let f = 0; f < frondCount; f++) {
+        const fa = (f / frondCount) * Math.PI * 2;
+        const fHolder = new THREE.Group();
+        fHolder.rotation.y = fa;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 1.95), frondMat);
+        blade.position.set(0, 0.18, 0.92);
+        blade.rotation.x = 0.28 + (f % 2) * 0.1;
+        blade.castShadow = true;
+        fHolder.add(blade);
+        crown.add(fHolder);
+      }
+
+      islandGroup.add(palm);
+      swayingPalms.push({ crown, phase: Math.random() * Math.PI * 2 });
+    }
+
+    addPalmTree(-10.2, 0.42, 6.2, 1.12, 0.6);
+    addPalmTree(-8.1, 0.44, 7.6, 0.95, 2.1);
+    addPalmTree(-2.2, 0.4, 9.2, 0.88, -0.8);
+    addPalmTree(9.8, 0.44, 6.6, 1.05, 1.9);
+    addPalmTree(11.4, 0.42, 4.2, 0.92, -2.1);
+
+    // Beach Umbrellas & Towels
+    function addBeachUmbrella(x, y, z, colorA, colorB, tilt = 0.2) {
+      const umb = new THREE.Group();
+      umb.position.set(x, y, z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 8), createMat(0xf5f0e6, 0.6));
+      pole.position.y = 0.95;
+      pole.rotation.z = tilt;
+      umb.add(pole);
+      const top = new THREE.Mesh(
+        new THREE.ConeGeometry(1.32, 0.56, 10),
+        new THREE.MeshStandardMaterial({ map: createStripeTexture(colorA, colorB, 8), roughness: 0.62 })
+      );
+      top.position.set(-Math.sin(tilt) * 1.05, 1.92, 0);
+      top.rotation.z = tilt;
+      top.castShadow = true;
+      umb.add(top);
+
+      // Beach towel underneath
+      const towel = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.04, 1.5), createMat(colorA, 0.85));
+      towel.position.set(0.65, 0.03, 0.4);
+      towel.rotation.y = 0.4;
+      towel.receiveShadow = true;
+      umb.add(towel);
+
+      islandGroup.add(umb);
+    }
+
+    addBeachUmbrella(-6.2, 0.42, 8.8, '#ff5f6d', '#ffffff', 0.16);
+    addBeachUmbrella(2.3, 0.42, 9.5, '#29b6f6', '#ffffff', -0.18);
+    addBeachUmbrella(9.2, 0.44, 7.9, '#ffd23f', '#ffffff', 0.14);
+
+    // Stylized Green Trees & Flower Bushes around the Plateau
+    function addRoundTree(x, y, z, scale = 1.0, hue = 0x52bd48) {
+      const t = new THREE.Group();
+      t.position.set(x, y, z);
+      t.scale.setScalar(scale);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.15, 10), createMat(0x8c5f3c, 0.86));
+      trunk.position.y = 0.55;
+      trunk.castShadow = true;
+      t.add(trunk);
+
+      const leafMat = createMat(hue, 0.72);
+      [[0, 1.58, 0, 0.85], [-0.42, 1.32, 0.22, 0.58], [0.42, 1.35, -0.18, 0.62]].forEach(([lx, ly, lz, lr]) => {
+        const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(lr, 1), leafMat);
+        puff.position.set(lx, ly, lz);
+        puff.castShadow = true;
+        t.add(puff);
+      });
+      islandGroup.add(t);
+    }
+
+    addRoundTree(-10.4, 1.05, 1.8, 1.15, 0x4db847);
+    addRoundTree(-9.6, 1.05, -3.5, 1.0, 0x61c852);
+    addRoundTree(-5.2, 1.05, -5.8, 0.92, 0x49b244);
+    addRoundTree(-7.6, 3.02, -7.2, 1.05, 0x5bc750);
+    addRoundTree(5.4, 1.05, -5.4, 0.96, 0x4bb647);
+    addRoundTree(8.8, 2.75, -6.2, 0.95, 0x62c953);
+    addRoundTree(10.6, 1.05, -1.8, 1.05, 0x4eb948);
+    addRoundTree(-5.4, 1.05, 4.9, 0.78, 0x66cd56);
+
+    // Colorful flower patches
+    const flowerColors = [0xff7eb6, 0xffd23f, 0xffffff, 0xff8c69];
+    [[-3.6, 5.2], [3.7, 5.1], [-5.2, 1.8], [4.9, -1.6], [0.3, -4.8], [-3.8, -3.6]].forEach(([fx, fz]) => {
+      for (let i = 0; i < 4; i++) {
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 8, 8),
+          createMat(flowerColors[i % flowerColors.length], 0.65)
+        );
+        dot.position.set(fx + Math.cos(i * 1.6) * 0.35, 1.12, fz + Math.sin(i * 1.6) * 0.35);
+        islandGroup.add(dot);
+      }
+    });
+
+    // Cute Wooden Rowboat gently bobbing near Front-Left Shore
+    const boatGroup = new THREE.Group();
+    boatGroup.position.set(-9.5, 0.12, 12.6);
+    boatGroup.rotation.y = 0.55;
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.38, 2.35), createMat(0xc97b46, 0.75));
+    hull.castShadow = true;
+    boatGroup.add(hull);
+    const hullTrim = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.12, 2.42), createMat(0xfff1dc, 0.65));
+    hullTrim.position.y = 0.2;
+    boatGroup.add(hullTrim);
+    const hullSeat = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.08, 0.38), createMat(0x8e522c, 0.8));
+    hullSeat.position.y = 0.12;
+    boatGroup.add(hullSeat);
+    scene.add(boatGroup);
+
+    // =========================================================================
+    // 18. 4 STYLIZED 3D MII RESIDENTS (CLICKABLE, ANIMATED, EXPRESSIVE)
+    // =========================================================================
+    function createMii({ name, role, shirtColor, pantsColor, skinColor, hairColor, hairStyle, x, y, z, rotY = 0, animType = 'wave', lines }) {
+      const mii = new THREE.Group();
+      mii.position.set(x, y, z);
+      mii.rotation.y = rotY;
+
+      // Legs
+      const legMat = createMat(pantsColor, 0.72);
+      [-0.12, 0.12].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.24, 6, 10), legMat);
+        leg.position.set(lx, 0.22, 0);
+        leg.castShadow = true;
+        mii.add(leg);
+      });
+
+      // Capsule body torso
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.36, 8, 14), createMat(shirtColor, 0.65));
+      torso.position.y = 0.64;
+      torso.castShadow = true;
+      mii.add(torso);
+
+      // Arms
+      const armMat = createMat(shirtColor, 0.65);
+      const handMat = createMat(skinColor, 0.62);
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.29, 0.8, 0);
+      const lArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.26, 6, 10), armMat);
+      lArmMesh.position.y = -0.14;
+      leftArm.add(lArmMesh);
+      const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), handMat);
+      lHand.position.y = -0.3;
+      leftArm.add(lHand);
+      leftArm.rotation.z = 0.25;
+      mii.add(leftArm);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.29, 0.8, 0);
+      const rArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.26, 6, 10), armMat);
+      rArmMesh.position.y = -0.14;
+      rightArm.add(rArmMesh);
+      const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), handMat);
+      rHand.position.y = -0.3;
+      rightArm.add(rHand);
+      rightArm.rotation.z = -0.25;
+      mii.add(rightArm);
+
+      // Spherical head
+      const head = new THREE.Group();
+      head.position.y = 1.24;
+      mii.add(head);
+
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 20), handMat);
+      skull.castShadow = true;
+      head.add(skull);
+
+      // Hair cap + distinct silhouette
+      const hairMat = createMat(hairColor, 0.72);
+      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.335, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat);
+      hairCap.position.y = 0.03;
+      hairCap.rotation.x = -0.2;
+      hairCap.castShadow = true;
+      head.add(hairCap);
+
+      if (hairStyle === 'bob') {
+        const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.29, 14, 14), hairMat);
+        backHair.position.set(0, -0.08, -0.12);
+        head.add(backHair);
+      } else if (hairStyle === 'ponytail') {
+        const pony = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), hairMat);
+        pony.position.set(0, 0.08, -0.34);
+        head.add(pony);
+      } else if (hairStyle === 'spiky') {
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 8), hairMat);
+        tuft.position.set(0.06, 0.36, 0.06);
+        tuft.rotation.z = -0.35;
+        head.add(tuft);
+      }
+
+      // Expressive eyes + white shine + rosy cheeks
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1d2536 });
+      const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff94a4, transparent: true, opacity: 0.75 });
+      [-0.11, 0.11].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), eyeMat);
+        eye.position.set(ex, 0.02, 0.295);
+        eye.scale.set(0.85, 1.2, 0.6);
+        head.add(eye);
+        const shine = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), shineMat);
+        shine.position.set(ex + 0.012, 0.045, 0.315);
+        head.add(shine);
+
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), cheekMat);
+        cheek.position.set(ex * 1.65, -0.055, 0.27);
+        cheek.scale.set(1.1, 0.6, 0.4);
+        head.add(cheek);
+      });
+
+      // Cute smile
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 12, Math.PI), eyeMat);
+      smile.position.set(0, -0.085, 0.292);
+      smile.rotation.z = Math.PI;
+      head.add(smile);
+
+      islandGroup.add(mii);
+
+      // Generous invisible collider
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.9, 10), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.92;
+      mii.add(hit);
+
+      registerInteractable(hit, mii, {
+        type: 'mii',
+        label: `Chat with ${name}`,
+        speaker: `😊 ${name}`,
+        sub: role,
+        lines
+      });
+
+      animatedMiis.push({
+        group: mii,
+        leftArm,
+        rightArm,
+        head,
+        basePos: new THREE.Vector3(x, y, z),
+        animType,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    createMii({
+      name: 'Mina',
+      role: 'Plaza Greeter',
+      shirtColor: 0xff6b7b,
+      pantsColor: 0xffe49c,
+      skinColor: 0xffdcc0,
+      hairColor: 0x5c3622,
+      hairStyle: 'bob',
+      x: 1.95, y: 1.15, z: 5.75, rotY: -0.45, animType: 'walk',
+      lines: [
+        'Oh hi! Welcome to TomodachiPC Island! Isn’t the fountain plaza dreamy today?',
+        'Before you ask—TomodachiPC is made specifically for Windows PCs (Windows 10 and 11).',
+        'Click any glowing yellow apartment window to meet the neighbors upstairs!'
+      ]
+    });
+
+    createMii({
+      name: 'Leo',
+      role: 'Beach Chillaxer',
+      shirtColor: 0x1fc7c7,
+      pantsColor: 0x3b6cb5,
+      skinColor: 0xf1c29b,
+      hairColor: 0x3d2415,
+      hairStyle: 'spiky',
+      x: 3.6, y: 0.44, z: 9.2, rotY: 0.35, animType: 'wave',
+      lines: [
+        'Cowabunga! The turquoise water near the pier is crystal clear today.',
+        'Ready to play on Windows? Hit the red Download button in the white card to snag the latest release!',
+        'Quick tip: extract the entire .zip folder first so Windows finds all the game files right away.'
+      ]
+    });
+
+    createMii({
+      name: 'Mayor Toby',
+      role: 'Town Hall',
+      shirtColor: 0x1e8f9e,
+      pantsColor: 0x2a3b52,
+      skinColor: 0xffdfbe,
+      hairColor: 0x2b2d38,
+      hairStyle: 'short',
+      x: -5.4, y: 1.05, z: 1.45, rotY: 0.65, animType: 'bob',
+      lines: [
+        'Greetings, traveler! As Mayor of this island, I approve every new TomodachiPC Windows build.',
+        'Always verify you download directly from our official GitHub Releases page for safety.',
+        'If Windows SmartScreen shows a notice on a new indie update, just click "More info" → "Run anyway".'
+      ]
+    });
+
+    createMii({
+      name: 'Chloe',
+      role: 'Café Barista',
+      shirtColor: 0xffd23f,
+      pantsColor: 0x6e4f3a,
+      skinColor: 0xf5ccb0,
+      hairColor: 0x8f4324,
+      hairStyle: 'ponytail',
+      x: 6.4, y: 1.05, z: 2.95, rotY: -0.68, animType: 'wave',
+      lines: [
+        'Hey hey! Fresh island brew coming right up at the Café!',
+        'Try flipping the Time selector at the top to Sunset or Night—the café windows look magical!',
+        'Remember to use the "Hide" button on the download card whenever you want to take island screenshots!'
+      ]
+    });
+
+    // =========================================================================
+    // 19. DRIFTING 3D FLUFFY CLOUDS & CIRCLING SEAGULLS
+    // =========================================================================
+    const clouds = [];
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+    function addCloud(x, y, z, scale = 1.0, speed = 0.4) {
+      const cg = new THREE.Group();
+      cg.position.set(x, y, z);
+      cg.scale.setScalar(scale);
+      [[0, 0, 0, 1.45], [-1.35, -0.25, 0.2, 1.05], [1.4, -0.22, -0.15, 1.1], [0.55, 0.62, 0.1, 0.95], [-0.55, 0.48, -0.25, 0.9]].forEach(([px, py, pz, r]) => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), cloudMat);
+        puff.position.set(px, py, pz);
+        puff.scale.y = 0.72;
+        cg.add(puff);
+      });
+      scene.add(cg);
+      clouds.push({ group: cg, speed, baseZ: z, phase: Math.random() * Math.PI * 2 });
+    }
+    addCloud(-24, 19, -22, 1.5, 0.42);
+    addCloud(-6, 22, -30, 1.85, 0.34);
+    addCloud(18, 20, -24, 1.45, 0.38);
+    addCloud(30, 18, -10, 1.2, 0.46);
+    addCloud(-32, 17, 2, 1.15, 0.4);
+    addCloud(12, 23, 14, 1.1, 0.32);
+
+    // Subtle circling seagulls
+    const birds = [];
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+    for (let i = 0; i < 6; i++) {
+      const bg = new THREE.Group();
+      const wingL = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.18), birdMat);
+      wingL.position.x = -0.32;
+      wingL.rotation.x = -Math.PI / 2;
+      const wingR = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.18), birdMat);
+      wingR.position.x = 0.32;
+      wingR.rotation.x = -Math.PI / 2;
+      bg.add(wingL, wingR);
+      scene.add(bg);
+      birds.push({
+        group: bg,
+        wingL,
+        wingR,
+        radius: 11 + i * 2.2,
+        height: 11.5 + (i % 3) * 1.9,
+        speed: 0.28 + (i % 2) * 0.08,
+        angle: (i / 6) * Math.PI * 2
+      });
+    }
+
+    // =========================================================================
+    // 20. TIME-OF-DAY PRESETS (SMOOTH GSAP TRANSITIONS)
+    // =========================================================================
+    const TOD_PRESETS = {
+      day: {
+        top: 0x2d8dff, mid: 0x76ceff, horizon: 0xd7f4ff,
+        fog: 0x9bdfff, fogDensity: 0.0075,
+        sunPos: [28, 34, -40], sunColor: 0xfff5d4, sunIntensity: 2.05,
+        hemiSky: 0xc2ebff, hemiGround: 0x5ca44b, hemiIntensity: 0.92,
+        bounceIntensity: 0.65, bounceColor: 0xffe4b5,
+        orbColor: 0xfff6c7, flareColor: 0xffe9a6, flareOpacity: 0.85,
+        shaftColor: 0xfff1bf, shaftOpacity: 0.15,
+        oceanShallow: 0x28e2e6, oceanDeep: 0x0f72da, oceanReflect: 0x8fd6ff,
+        oceanFoam: 0xf7fdff, caustic: 0.48, glint: 1.0,
+        cloud: 0xffffff, nightFactor: 0.0,
+        lampEmissive: 0.18, lampLight: 0.0, exposure: 1.08
+      },
+      sunset: {
+        top: 0x3b3c8c, mid: 0xc86484, horizon: 0xffb36e,
+        fog: 0xf7a278, fogDensity: 0.009,
+        sunPos: [38, 12.5, -36], sunColor: 0xffaa66, sunIntensity: 1.75,
+        hemiSky: 0xffb088, hemiGround: 0x553b4a, hemiIntensity: 0.72,
+        bounceIntensity: 1.5, bounceColor: 0xff9d52,
+        orbColor: 0xffd088, flareColor: 0xff8b4a, flareOpacity: 0.95,
+        shaftColor: 0xffa863, shaftOpacity: 0.22,
+        oceanShallow: 0x3ea8b8, oceanDeep: 0x1e407a, oceanReflect: 0xff9e7a,
+        oceanFoam: 0xffe4d1, caustic: 0.28, glint: 1.25,
+        cloud: 0xffc6aa, nightFactor: 0.22,
+        lampEmissive: 1.4, lampLight: 1.8, exposure: 1.02
+      },
+      night: {
+        top: 0x0b1535, mid: 0x182b5c, horizon: 0x2f4d85,
+        fog: 0x1a2d57, fogDensity: 0.0102,
+        sunPos: [-24, 30, -38], sunColor: 0xaecbff, sunIntensity: 0.85,
+        hemiSky: 0x4b6aa8, hemiGround: 0x1a263a, hemiIntensity: 0.56,
+        bounceIntensity: 2.2, bounceColor: 0xffbf66,
+        orbColor: 0xeef5ff, flareColor: 0x8fbaff, flareOpacity: 0.65,
+        shaftColor: 0x99c0ff, shaftOpacity: 0.08,
+        oceanShallow: 0x1a6884, oceanDeep: 0x0b224a, oceanReflect: 0x355387,
+        oceanFoam: 0x8fb8d6, caustic: 0.14, glint: 0.72,
+        cloud: 0x485c87, nightFactor: 1.0,
+        lampEmissive: 2.2, lampLight: 3.4, exposure: 0.96
+      }
+    };
+
+    let currentTod = 'day';
+    let sunRaysEnabled = true;
+
+    function tweenColor(targetColor, hex, dur = 1.15) {
+      const dest = new THREE.Color(hex);
+      gsap.to(targetColor, { r: dest.r, g: dest.g, b: dest.b, duration: dur, ease: 'power2.inOut' });
+    }
+
+    function applyTimeOfDay(mode, instant = false) {
+      const p = TOD_PRESETS[mode];
+      if (!p) return;
+      currentTod = mode;
+      const d = instant ? 0 : 1.15;
+
+      // Sky shader colors
+      tweenColor(skyUniforms.uTopColor.value, p.top, d);
+      tweenColor(skyUniforms.uMidColor.value, p.mid, d);
+      tweenColor(skyUniforms.uHorizonColor.value, p.horizon, d);
+      tweenColor(skyUniforms.uSunColor.value, p.sunColor, d);
+      gsap.to(skyUniforms.uNightFactor, { value: p.nightFactor, duration: d, ease: 'power2.inOut' });
+
+      // Fog
+      tweenColor(scene.fog.color, p.fog, d);
+      gsap.to(scene.fog, { density: p.fogDensity, duration: d, ease: 'power2.inOut' });
+
+      // Sun / Moon position
+      gsap.to(sunGroup.position, {
+        x: p.sunPos[0], y: p.sunPos[1], z: p.sunPos[2],
+        duration: d,
+        ease: 'power2.inOut',
+        onUpdate: () => {
+          sunLight.position.copy(sunGroup.position);
+          const dir = sunGroup.position.clone().normalize();
+          skyUniforms.uSunDir.value.copy(dir);
+          oceanUniforms.uSunDir.value.copy(dir);
+          alignSunShafts();
+        }
+      });
+
+      tweenColor(sunLight.color, p.sunColor, d);
+      gsap.to(sunLight, { intensity: p.sunIntensity, duration: d, ease: 'power2.inOut' });
+      tweenColor(hemiLight.color, p.hemiSky, d);
+      tweenColor(hemiLight.groundColor, p.hemiGround, d);
+      gsap.to(hemiLight, { intensity: p.hemiIntensity, duration: d, ease: 'power2.inOut' });
+      tweenColor(bounceLight.color, p.bounceColor, d);
+      gsap.to(bounceLight, { intensity: p.bounceIntensity, duration: d, ease: 'power2.inOut' });
+
+      tweenColor(sunOrbMat.color, p.orbColor, d);
+      tweenColor(sunFlareMat.color, p.flareColor, d);
+      gsap.to(sunFlareMat, { opacity: p.flareOpacity, duration: d, ease: 'power2.inOut' });
+
+      tweenColor(shaftUniforms.uColor.value, p.shaftColor, d);
+      gsap.to(shaftUniforms.uOpacity, { value: sunRaysEnabled ? p.shaftOpacity : 0, duration: d, ease: 'power2.inOut' });
+
+      // Ocean
+      tweenColor(oceanUniforms.uSunColor.value, p.sunColor, d);
+      tweenColor(oceanUniforms.uShallowColor.value, p.oceanShallow, d);
+      tweenColor(oceanUniforms.uDeepColor.value, p.oceanDeep, d);
+      tweenColor(oceanUniforms.uHorizonColor.value, p.fog, d);
+      tweenColor(oceanUniforms.uSkyReflectColor.value, p.oceanReflect, d);
+      tweenColor(oceanUniforms.uFoamColor.value, p.oceanFoam, d);
+      gsap.to(oceanUniforms.uCausticStrength, { value: p.caustic, duration: d, ease: 'power2.inOut' });
+      gsap.to(oceanUniforms.uGlintStrength, { value: p.glint, duration: d, ease: 'power2.inOut' });
+
+      // Clouds & exposure
+      tweenColor(cloudMat.color, p.cloud, d);
+      gsap.to(renderer, { toneMappingExposure: p.exposure, duration: d, ease: 'power2.inOut' });
+
+      // Apartment window emissive glow
+      windowGlowMaterials.forEach(item => {
+        const targetIntensity = mode === 'day' ? item.baseDay : (mode === 'sunset' ? item.baseSunset : item.baseNight);
+        gsap.to(item.mat, { emissiveIntensity: targetIntensity, duration: d, ease: 'power2.inOut' });
+      });
+
+      // Lampposts
+      lamppostGlowMaterials.forEach(mat => {
+        gsap.to(mat, { emissiveIntensity: p.lampEmissive, duration: d, ease: 'power2.inOut' });
+      });
+      lamppostLights.forEach(pt => {
+        gsap.to(pt, { intensity: p.lampLight, duration: d, ease: 'power2.inOut' });
+      });
+
+      document.querySelectorAll('.tod-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tod === mode);
+      });
+    }
+
+    // Initialize default day glow cleanly
+    applyTimeOfDay('day', true);
+
+    // =========================================================================
+    // 21. CAMERA PRESETS (SMOOTH GSAP FLY-THROUGHS)
+    // =========================================================================
+    const CAMERA_PRESETS = {
+      island: () => {
+        const mob = window.innerWidth <= 820;
+        const cardHidden = heroCard.classList.contains('is-hidden');
+        return {
+          pos: mob ? [0, 18.5, 39.0] : (cardHidden ? [0, 14.5, 29.8] : [-1.5, 14.5, 29.8]),
+          target: mob ? [0, 2.0, 0.3] : (cardHidden ? [0, 2.3, 0.3] : [-2.6, 2.3, 0.3])
+        };
+      },
+      apartments: () => ({ pos: [0.6, 5.4, 11.2], target: [0, 4.3, -1.8] }),
+      fountain: () => ({ pos: [-4.6, 4.6, 10.6], target: [0.1, 1.9, 4.2] }),
+      beach: () => ({ pos: [13.5, 5.4, 18.2], target: [3.2, 0.9, 9.2] })
+    };
+
+    function flyToPreset(presetKey) {
+      const factory = CAMERA_PRESETS[presetKey];
+      if (!factory) return;
+      const { pos, target } = factory();
+      activeCamTweens.forEach(tw => tw.kill());
+      activeCamTweens = [
+        gsap.to(camera.position, {
+          x: pos[0], y: pos[1], z: pos[2],
+          duration: 1.25,
+          ease: 'power2.inOut',
+          onUpdate: () => controls.update()
+        }),
+        gsap.to(controls.target, {
+          x: target[0], y: target[1], z: target[2],
+          duration: 1.25,
+          ease: 'power2.inOut',
+          onUpdate: () => controls.update()
+        })
+      ];
+    }
+
+    // =========================================================================
+    // 22. RAYCASTER HOVER & CLICK INTERACTIONS
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const hoverTag = document.getElementById('hoverTag');
+    let pointerDownPos = { x: 0, y: 0 };
+    let hoveredItem = null;
+
+    function updatePointer(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function triggerSpringBounce(info) {
+      const t = info.bounceTarget;
+      const bs = info.baseScale;
+      gsap.killTweensOf(t.scale);
+      gsap.fromTo(
+        t.scale,
+        { x: bs.x * 1.12, y: bs.y * 0.88, z: bs.z * 1.12 },
+        { x: bs.x, y: bs.y, z: bs.z, duration: 0.65, ease: 'elastic.out(1.05, 0.42)' }
+      );
+      if (info.type === 'mii') {
+        gsap.killTweensOf(t.position, 'y');
+        gsap.fromTo(
+          t.position,
+          { y: info.baseY + 0.52 },
+          { y: info.baseY, duration: 0.55, ease: 'bounce.out' }
+        );
+      }
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      if (hits.length > 0) {
+        const info = hits[0].object.userData.interactable;
+        hoveredItem = info;
+        renderer.domElement.style.cursor = 'pointer';
+        hoverTag.textContent = info.label;
+        hoverTag.style.left = `${e.clientX}px`;
+        hoverTag.style.top = `${e.clientY}px`;
+        hoverTag.classList.add('visible');
+      } else {
+        hoveredItem = null;
+        renderer.domElement.style.cursor = 'grab';
+        hoverTag.classList.remove('visible');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+      if (!hoveredItem) renderer.domElement.style.cursor = 'grabbing';
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moved > 7) return; // Ignore drags
+
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      if (hits.length > 0) {
+        const info = hits[0].object.userData.interactable;
+        triggerSpringBounce(info);
+        if (info.type === 'window') SFX.windowChime();
+        else if (info.type === 'mii') SFX.miiVoice();
+        else SFX.landmark();
+        openDialogue(info.speaker, info.sub, info.lines);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerleave', () => {
+      hoverTag.classList.remove('visible');
+      hoveredItem = null;
+    });
+
+    // =========================================================================
+    // 23. UI CONTROL EVENT WIRING
+    // =========================================================================
+    const sfxToggle = document.getElementById('sfxToggle');
+    sfxToggle.addEventListener('click', () => {
+      sfxState.enabled = !sfxState.enabled;
+      sfxToggle.textContent = sfxState.enabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+      sfxToggle.setAttribute('aria-pressed', String(sfxState.enabled));
+      sfxToggle.classList.toggle('is-off', !sfxState.enabled);
+      if (sfxState.enabled) SFX.pop();
+    });
+
+    const raysToggle = document.getElementById('raysToggle');
+    raysToggle.addEventListener('click', () => {
+      sunRaysEnabled = !sunRaysEnabled;
+      raysToggle.textContent = sunRaysEnabled ? '☀️ Sun Rays: ON' : '🌤️ Sun Rays: OFF';
+      raysToggle.setAttribute('aria-pressed', String(sunRaysEnabled));
+      raysToggle.classList.toggle('is-off', !sunRaysEnabled);
+      const p = TOD_PRESETS[currentTod];
+      gsap.to(shaftUniforms.uOpacity, { value: sunRaysEnabled ? p.shaftOpacity : 0, duration: 0.45 });
+      SFX.pop();
+    });
+
+    document.querySelectorAll('.tod-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.tod;
+        if (mode !== currentTod) {
+          applyTimeOfDay(mode, false);
+          SFX.tod();
+        }
+      });
+    });
+
+    const cameraPresetSelect = document.getElementById('cameraPreset');
+    cameraPresetSelect.addEventListener('change', (e) => {
+      SFX.cam();
+      flyToPreset(e.target.value);
+    });
+
+    const heroCard = document.getElementById('heroCard');
+    const hideCardBtn = document.getElementById('hideCardBtn');
+    const showCardBtn = document.getElementById('showCardBtn');
+
+    hideCardBtn.addEventListener('click', () => {
+      heroCard.classList.add('is-hidden');
+      showCardBtn.classList.add('visible');
+      SFX.close();
+      if (cameraPresetSelect.value === 'island' && window.innerWidth > 820) {
+        flyToPreset('island');
+      }
+    });
+
+    showCardBtn.addEventListener('click', () => {
+      heroCard.classList.remove('is-hidden');
+      showCardBtn.classList.remove('visible');
+      SFX.pop();
+      if (cameraPresetSelect.value === 'island' && window.innerWidth > 820) {
+        flyToPreset('island');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // =========================================================================
+    // 24. MAIN ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) * 0.001, 0.05);
+      lastTime = now;
+      elapsed += dt;
+
+      // Update GLSL uniforms
+      oceanUniforms.uTime.value = elapsed;
+      skyUniforms.uTime.value = elapsed;
+      shaftUniforms.uTime.value = elapsed;
+
+      // Animated water droplets in the Fountain Plaza
+      for (let i = 0; i < droplets.length; i++) {
+        const d = droplets[i];
+        const t = (elapsed * d.speed + d.phase) % 1.0;
+        const r = t * d.radius;
+        const y = 1.72 + (d.peakY - 1.72) * (1.0 - Math.pow(2.0 * t - 1.0, 2.0)) - t * 0.85;
+        d.mesh.position.set(Math.cos(d.angle) * r, Math.max(0.32, y), Math.sin(d.angle) * r);
+        const s = 0.65 + (1.0 - t) * 0.55;
+        d.mesh.scale.setScalar(s);
+      }
+
+      // Floating speech bubbles above active apartment windows
+      for (let i = 0; i < bobbingBubbles.length; i++) {
+        const b = bobbingBubbles[i];
+        b.sprite.position.y = b.baseY + Math.sin(elapsed * 2.6 + b.phase) * 0.14;
+      }
+
+      // Gentle palm frond sway
+      for (let i = 0; i < swayingPalms.length; i++) {
+        const p = swayingPalms[i];
+        p.crown.rotation.z = Math.sin(elapsed * 1.15 + p.phase) * 0.045;
+        p.crown.rotation.x = Math.cos(elapsed * 0.9 + p.phase) * 0.035;
+      }
+
+      // Animated Mii residents
+      for (let i = 0; i < animatedMiis.length; i++) {
+        const m = animatedMiis[i];
+        const ph = elapsed * 2.4 + m.phase;
+        if (m.animType === 'wave') {
+          m.rightArm.rotation.z = -2.45 + Math.sin(elapsed * 5.2 + m.phase) * 0.35;
+          m.head.rotation.z = Math.sin(ph * 0.6) * 0.08;
+        } else if (m.animType === 'walk') {
+          const offset = Math.sin(elapsed * 0.95 + m.phase) * 0.55;
+          m.group.position.x = m.basePos.x + offset;
+          m.group.rotation.y = Math.cos(elapsed * 0.95 + m.phase) > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+          m.leftArm.rotation.x = Math.sin(elapsed * 4.5) * 0.35;
+          m.rightArm.rotation.x = -Math.sin(elapsed * 4.5) * 0.35;
+          m.group.position.y = m.basePos.y + Math.abs(Math.sin(elapsed * 4.5)) * 0.05;
+        } else {
+          m.head.rotation.y = Math.sin(ph * 0.5) * 0.22;
+          m.leftArm.rotation.z = 0.25 + Math.sin(ph) * 0.08;
+        }
+      }
+
+      // Waving Town Hall pennant flag
+      for (let i = 0; i < wavingFlags.length; i++) {
+        const fg = wavingFlags[i].geometry;
+        const pos = fg.attributes.position;
+        for (let v = 0; v < pos.count; v++) {
+          const vx = pos.getX(v);
+          pos.setZ(v, Math.sin(elapsed * 4.2 - vx * 5.0) * 0.1 * vx);
+        }
+        pos.needsUpdate = true;
+      }
+
+      // Blinking Observation Tower beacon
+      const beaconPulse = 0.45 + 0.55 * Math.sin(elapsed * 3.8);
+      beaconMat.color.setRGB(1.0, 0.25 + beaconPulse * 0.3, 0.28 + beaconPulse * 0.2);
+
+      // Gentle rowboat bobbing
+      boatGroup.position.y = 0.11 + Math.sin(elapsed * 1.45) * 0.07;
+      boatGroup.rotation.z = Math.sin(elapsed * 1.15) * 0.06;
+      boatGroup.rotation.x = Math.cos(elapsed * 0.95) * 0.04;
+
+      // Drifting 3D clouds
+      for (let i = 0; i < clouds.length; i++) {
+        const c = clouds[i];
+        c.group.position.x += c.speed * dt;
+        if (c.group.position.x > 46) c.group.position.x = -46;
+        c.group.position.y += Math.sin(elapsed * 0.45 + c.phase) * 0.004;
+      }
+
+      // Circling background seagulls
+      for (let i = 0; i < birds.length; i++) {
+        const b = birds[i];
+        b.angle += b.speed * dt;
+        b.group.position.set(
+          Math.cos(b.angle) * b.radius,
+          b.height + Math.sin(elapsed * 1.2 + i) * 0.65,
+          Math.sin(b.angle) * b.radius - 2.0
+        );
+        b.group.rotation.y = -b.angle;
+        const flap = Math.sin(elapsed * 6.8 + i * 1.4) * 0.48;
+        b.wingL.rotation.y = flap;
+        b.wingR.rotation.y = -flap;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+
+    // Smoothly dismiss loading splash once first frames render
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('loadingScreen').classList.add('fade-out');
+      }, 280);
+    });
+  </script>
+</body>
+</html>
