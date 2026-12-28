@@ -2,6 +2,8 @@
 
 > **Platform:** `Windows 10/11 (x64)` &nbsp;|&nbsp; **Toolchain:** `MSYS2 UCRT64 + Ghidra` &nbsp;|&nbsp; **Graphics:** `NVN → Vulkan` &nbsp;|&nbsp; **Codegen:** `qwen2.5-coder:14b` &nbsp;|&nbsp; **Base:** `LAS Recomp`
 
+if you are reading this and there are no downloadable files, it is being worked on daily, by 3 days ater repo goes up, downloadable versions of v1.0.0 and up will be usable :)
+ 
 An unofficial, experimental native Windows PC port of *Tomodachi Life: Living the Dream* (`v2_0_0`, Nintendo Switch) built via static recompilation. This repository is a fork of **LAS Recomp**, adapted to lift the game's ARM64 binaries (`rtld`, `main`, `sdk`) into native x86-64 C code without traditional emulation overhead.
 
 > **⚠️ Disclaimer:** This project is for educational and preservation purposes only. It contains **no copyrighted game assets, ROMs, or keys**. You must provide your own legally dumped copy of *Tomodachi Life: Living the Dream* to generate and run the native Windows executable.
