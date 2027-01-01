@@ -1,0 +1,783 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tomodachi Hub — PS5 Liquid Glass</title>
+<style>
+  :root {
+    --glass-bg: rgba(24, 34, 62, 0.44);
+    --glass-bg-active: rgba(34, 54, 96, 0.56);
+    --glass-border: rgba(255, 255, 255, 0.34);
+    --glass-border-strong: rgba(255, 255, 255, 0.86);
+    --glass-blur: 28px;
+    --text-main: #f5f8ff;
+    --text-sub: rgba(212, 226, 255, 0.78);
+    --accent-a: #ffc06b;
+    --accent-b: #67dcff;
+    --accent-blue: #4d9dff;
+    --accent-glow: rgba(104, 194, 255, 0.48);
+    --accent-warm: rgba(255, 178, 92, 0.34);
+  }
+  body[data-tint="cobalt"] {
+    --accent-a: #7ac0ff;
+    --accent-b: #9b8cff;
+    --accent-blue: #4f8cff;
+    --accent-glow: rgba(96, 152, 255, 0.55);
+    --accent-warm: rgba(120, 130, 255, 0.34);
+  }
+  body[data-tint="mint"] {
+    --accent-a: #7cf5c8;
+    --accent-b: #7bd6ff;
+    --accent-blue: #4cc8b8;
+    --accent-glow: rgba(110, 235, 200, 0.48);
+    --accent-warm: rgba(116, 230, 196, 0.30);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    color: var(--text-main);
+    background:
+      radial-gradient(ellipse 95% 80% at 78% 18%, #1c3b78 0%, rgba(28, 59, 120, 0) 68%),
+      radial-gradient(circle at 50% 45%, #0d1936 0%, #060a16 100%);
+  }
+
+  /* Drifting island-sunset glow waves over cosmic midnight blue */
+  .cosmos {
+    position: fixed; inset: -18%; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 46% 30% at 72% 24%, var(--accent-warm), transparent 72%),
+      radial-gradient(ellipse 52% 34% at 28% 82%, rgba(255, 152, 84, 0.18), transparent 70%),
+      radial-gradient(ellipse 60% 38% at 82% 68%, var(--accent-glow), transparent 72%),
+      radial-gradient(ellipse 40% 26% at 14% 20%, rgba(88, 156, 255, 0.18), transparent 72%);
+    filter: blur(18px);
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .cosmos.wave2 {
+    background:
+      radial-gradient(ellipse 60% 22% at 62% 62%, rgba(255, 186, 108, 0.16), transparent 74%),
+      radial-gradient(ellipse 45% 20% at 36% 36%, rgba(96, 200, 255, 0.15), transparent 72%);
+    animation: drift2 21s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: translate3d(-2%, -1.5%, 0) scale(1); }
+    to   { transform: translate3d(2%, 1.5%, 0) scale(1.06); }
+  }
+  @keyframes drift2 {
+    from { transform: translate3d(1.5%, 1%, 0) scale(1.03); }
+    to   { transform: translate3d(-1.5%, -1%, 0) scale(0.98); }
+  }
+  canvas#particles { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+
+  /* Apple iOS 26 Liquid Glass */
+  .liquid-glass {
+    position: relative;
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+    border: 1px solid var(--glass-border);
+    border-radius: 26px;
+    box-shadow:
+      0 18px 44px rgba(2, 6, 18, 0.52),
+      0 4px 14px rgba(2, 8, 22, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.58),
+      inset 1px 0 0 rgba(255, 200, 140, 0.16),
+      inset -1px 0 0 rgba(120, 215, 255, 0.22),
+      inset 0 -1px 0 rgba(130, 195, 255, 0.22);
+    transition: transform 0.28s cubic-bezier(.22,1,.36,1), box-shadow 0.28s ease, border-color 0.28s ease, background 0.28s ease;
+  }
+  .liquid-glass::before {
+    content: ""; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.04) 36%, transparent 66%);
+  }
+  .liquid-glass::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 22px rgba(110, 195, 255, 0.10);
+  }
+
+  .shell {
+    position: relative; z-index: 2; width: 100%; height: 100%;
+    padding: clamp(18px, 2.6vh, 30px) clamp(26px, 3.4vw, 52px) clamp(16px, 2.2vh, 26px);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  }
+
+  /* Top Bar */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .nav-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; }
+  .nav-tab {
+    padding: 9px 24px; border-radius: 999px; font-size: 15px; font-weight: 600;
+    color: var(--text-sub); cursor: pointer; transition: all 0.22s ease; white-space: nowrap;
+  }
+  .nav-tab:hover { color: #fff; }
+  .nav-tab.active {
+    color: #fff; background: rgba(255, 255, 255, 0.20);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.62), 0 4px 14px rgba(0,0,0,0.26);
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 16px; padding: 11px 22px;
+    border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap;
+  }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+    background: #64e8ff; box-shadow: 0 0 10px #64e8ff, 0 0 22px rgba(100, 232, 255, 0.65);
+    animation: ledPulse 2s ease-in-out infinite;
+  }
+  @keyframes ledPulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 10px #64e8ff, 0 0 22px rgba(100, 232, 255, 0.65); }
+    50%      { opacity: 0.48; box-shadow: 0 0 5px #64e8ff; }
+  }
+  .clock { font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.92); font-weight: 600; min-width: 68px; text-align: right; }
+  .pill-divider { width: 1px; height: 16px; background: rgba(255,255,255,0.22); }
+
+  /* PS5 Top-Left Squircle Strip */
+  .ps5-row-wrap { margin-top: clamp(16px, 2.6vh, 30px); }
+  .ps5-row { display: flex; align-items: center; gap: 18px; flex-wrap: nowrap; }
+  .tile {
+    width: 118px; height: 118px; border-radius: 26px; cursor: pointer; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    transition: width 0.34s cubic-bezier(.22,1,.36,1), height 0.34s cubic-bezier(.22,1,.36,1),
+                transform 0.28s cubic-bezier(.22,1,.36,1), box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+  }
+  .tile:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.62); }
+  .tile.selected {
+    width: 144px; height: 144px;
+    background: var(--glass-bg-active);
+    border: 2px solid var(--glass-border-strong);
+    box-shadow:
+      0 24px 52px rgba(3, 10, 28, 0.68),
+      0 0 30px var(--accent-glow),
+      0 0 4px rgba(255,255,255,0.9),
+      inset 0 1.5px 0 rgba(255,255,255,0.85),
+      inset 0 -1px 0 rgba(120, 215, 255, 0.36);
+  }
+  .tile svg { width: 52px; height: 52px; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.35)); transition: transform 0.3s ease; }
+  .tile.selected svg { width: 62px; height: 62px; transform: translateY(-2px); }
+  .tile-caption { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-align: center; color: var(--text-sub); line-height: 1.15; padding: 0 6px; }
+  .tile.selected .tile-caption { color: #fff; font-size: 12px; }
+  .tile-badge {
+    position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 999px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.04em;
+    color: #ffd9b0; background: rgba(255, 140, 90, 0.22);
+    border: 1px solid rgba(255, 178, 120, 0.48);
+    box-shadow: 0 0 10px rgba(255, 160, 100, 0.20);
+  }
+  .tile-inline-title {
+    display: flex; flex-direction: column; gap: 4px; padding-left: 8px; overflow: hidden;
+    animation: labelIn 0.32s cubic-bezier(.22,1,.36,1) both;
+  }
+  .tile-inline-title strong { font-size: clamp(20px, 2vw, 27px); font-weight: 700; letter-spacing: -0.02em; text-shadow: 0 2px 16px rgba(0,0,0,0.55); white-space: nowrap; }
+  .tile-inline-title span { font-size: 13px; color: var(--text-sub); white-space: nowrap; }
+  @keyframes labelIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+
+  /* Tools & Mods view */
+  .tools-view { display: none; margin-top: clamp(16px, 2.6vh, 30px); }
+  .tools-view.active { display: block; }
+  .tools-grid { display: flex; gap: 16px; flex-wrap: wrap; }
+  .tool-card {
+    width: 210px; padding: 20px; border-radius: 24px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+  }
+  .tool-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.7); }
+  .tool-card .tool-icon {
+    width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center;
+    background: linear-gradient(140deg, rgba(255,255,255,0.22), rgba(110,190,255,0.18));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .tool-card .tool-icon svg { width: 26px; height: 26px; }
+  .tool-card strong { font-size: 15px; }
+  .tool-card span { font-size: 12px; color: var(--text-sub); line-height: 1.35; }
+
+  /* Lower Stage */
+  .bottom-stage { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+  .hero-card {
+    width: 580px; max-width: 58vw; padding: clamp(22px, 2.6vh, 30px) clamp(24px, 2.6vw, 32px);
+    border-radius: 32px;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 9px; padding: 6px 13px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    color: #a9e0ff; background: rgba(90, 180, 255, 0.14); border: 1px solid rgba(160, 220, 255, 0.30);
+    margin-bottom: 14px;
+  }
+  .hero-eyebrow .status-dot { width: 7px; height: 7px; }
+  .hero-title { font-size: clamp(26px, 2.7vw, 36px); font-weight: 750; letter-spacing: -0.025em; line-height: 1.12; }
+  .hero-sub { font-size: 14px; color: var(--text-sub); margin-top: 10px; line-height: 1.45; min-height: 20px; }
+  .hero-actions { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
+  .pill-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 13px 30px; border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer;
+    color: #fff; border: 1.5px solid rgba(255,255,255,0.72);
+    transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .pill-btn svg { width: 18px; height: 18px; }
+  .play-btn {
+    background: linear-gradient(180deg, rgba(115, 200, 255, 0.48), rgba(52, 128, 245, 0.36));
+    box-shadow: 0 10px 30px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.78);
+  }
+  .play-btn:hover { transform: scale(1.045); box-shadow: 0 14px 38px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.9); }
+  .secondary-btn {
+    background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.34); font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.38);
+  }
+  .secondary-btn:hover { transform: translateY(-2px); background: rgba(255,255,255,0.17); border-color: rgba(255,255,255,0.62); }
+  .download-btn {
+    background: linear-gradient(180deg, rgba(255, 192, 107, 0.56), rgba(255, 132, 74, 0.42));
+    border-color: rgba(255, 226, 176, 0.88);
+    animation: downloadGlow 2.4s ease-in-out infinite;
+  }
+  .download-btn:hover { transform: scale(1.045); }
+  @keyframes downloadGlow {
+    0%, 100% { box-shadow: 0 0 18px rgba(255, 176, 96, 0.45), 0 10px 26px rgba(255, 140, 70, 0.20), inset 0 1px 0 rgba(255,255,255,0.78); }
+    50%      { box-shadow: 0 0 34px rgba(255, 192, 107, 0.78), 0 12px 36px rgba(255, 140, 70, 0.34), inset 0 1px 0 rgba(255,255,255,0.9); }
+  }
+
+  .utility-dock { display: flex; align-items: center; gap: 14px; padding-bottom: 4px; }
+  .util-pill {
+    width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+    cursor: pointer; color: #fff;
+  }
+  .util-pill svg { width: 24px; height: 24px; }
+  .util-pill:hover { transform: translateY(-3px) scale(1.07); border-color: rgba(255,255,255,0.85); }
+  .util-pill.quit:hover { border-color: rgba(255, 150, 150, 0.85); box-shadow: 0 12px 30px rgba(255, 90, 90, 0.25), inset 0 1px 0 rgba(255,255,255,0.6); }
+
+  .footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.13);
+    font-size: 13px; color: var(--text-sub);
+  }
+  .hint { display: inline-flex; align-items: center; gap: 8px; }
+  .kbd {
+    min-width: 23px; height: 23px; padding: 0 6px; border-radius: 7px; display: inline-grid; place-items: center;
+    background: rgba(255,255,255,0.88); color: #0b1326; font-weight: 800; font-size: 11px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 88px; right: clamp(26px, 3.4vw, 52px); z-index: 20;
+    padding: 12px 20px; border-radius: 18px; font-size: 14px; font-weight: 600;
+    opacity: 0; transform: translateY(-8px); pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Settings Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+    background: rgba(3, 7, 18, 0.58); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transition: opacity 0.26s ease;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+  .settings-modal {
+    width: min(500px, 92vw); padding: 28px; border-radius: 30px;
+    transform: translateY(18px) scale(0.96); transition: transform 0.3s cubic-bezier(.22,1,.36,1);
+  }
+  .modal-overlay.open .settings-modal { transform: translateY(0) scale(1); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .modal-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 0; border-top: 1px solid rgba(255,255,255,0.12);
+  }
+  .setting-row:first-of-type { border-top: 0; }
+  .setting-label { display: flex; flex-direction: column; gap: 3px; }
+  .setting-label strong { font-size: 15px; font-weight: 600; }
+  .setting-label small { font-size: 12px; color: var(--text-sub); }
+  .switch {
+    width: 52px; height: 30px; border-radius: 999px; cursor: pointer; flex-shrink: 0;
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.34);
+    position: relative; transition: background 0.22s ease, border-color 0.22s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); transition: transform 0.22s cubic-bezier(.22,1,.36,1);
+  }
+  .switch.on { background: linear-gradient(135deg, var(--accent-blue), var(--accent-b)); border-color: rgba(255,255,255,0.7); }
+  .switch.on::after { transform: translateX(22px); }
+  .segmented {
+    display: inline-flex; padding: 4px; gap: 3px; border-radius: 14px;
+    background: rgba(8, 16, 34, 0.36); border: 1px solid rgba(255,255,255,0.20);
+  }
+  .seg-btn {
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    color: var(--text-sub); cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
+  }
+  .seg-btn.active { color: #fff; background: rgba(255,255,255,0.22); box-shadow: inset 0 1px 0 rgba(255,255,255,0.55); }
+  .modal-foot { margin-top: 22px; display: flex; justify-content: flex-end; }
+  .modal-foot .pill-btn { padding: 10px 28px; font-size: 14px; }
+</style>
+</head>
+<body data-tint="island">
+  <div class="cosmos"></div>
+  <div class="cosmos wave2"></div>
+  <canvas id="particles"></canvas>
+
+  <div class="shell">
+    <div>
+      <div class="topbar">
+        <div class="nav-pill liquid-glass" role="tablist">
+          <div class="nav-tab active" data-tab="hub" role="tab">Island Hub</div>
+          <div class="nav-tab" data-tab="tools" role="tab">Tools &amp; Mods</div>
+        </div>
+        <div class="status-pill liquid-glass">
+          <span class="status-dot"></span>
+          <span>Tomodachi Life &bull; PC x64</span>
+          <span class="pill-divider"></span>
+          <span class="clock" id="clock">12:00 PM</span>
+        </div>
+      </div>
+
+      <div class="ps5-row-wrap" id="hubView">
+        <div class="ps5-row" id="tileRow"></div>
+      </div>
+
+      <div class="tools-view" id="toolsView">
+        <div class="tools-grid">
+          <div class="tool-card liquid-glass" data-cmd="build">
+            <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#9fe0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L4 14l3 3 7-7"/><path d="M5 19l3-3"/></svg></div>
+            <strong>Compile / Rebuild</strong>
+            <span>Run SwitchRecomp.exe to rebuild the native x64 binary.</span>
+          </div>
+          <div class="tool-card liquid-glass" data-cmd="pick_folder">
+            <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd08a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>
+            <strong>Select Data Folder</strong>
+            <span>Point the launcher at your Tomodachi Life data directory.</span>
+          </div>
+          <div class="tool-card liquid-glass" data-cmd="open_dir">
+            <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#8ff0d0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 012-2h4l2 2h8a2 2 0 012 2v1"/><path d="M3 9l2 10a2 2 0 002 2h12a2 2 0 002-2l1-7H8"/></svg></div>
+            <strong>Game &amp; Save Folder</strong>
+            <span>Open the compiled game and save data in Explorer.</span>
+          </div>
+          <div class="tool-card liquid-glass" data-cmd="status">
+            <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#a9c6ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
+            <strong>Refresh Status</strong>
+            <span>Re-read the live launcher configuration and build state.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="bottom-stage">
+        <div class="hero-card liquid-glass">
+          <div class="hero-eyebrow"><span class="status-dot"></span> Tomodachi Life: Living the Dream &bull; PC Edition</div>
+          <div class="hero-title" id="heroTitle">Tomodachi Life: Living the Dream</div>
+          <div class="hero-sub" id="heroSub">Checking build status...</div>
+          <div class="hero-actions">
+            <button class="pill-btn play-btn" id="primaryBtn" onclick="activate(sel, true)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.9l10.3-6.6a1 1 0 000-1.8L9.6 4.5A1 1 0 008 5.4z"/></svg>
+              <span id="primaryLabel">Play</span>
+            </button>
+            <button class="pill-btn secondary-btn" onclick="runCmd('pick_folder')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+              Select Folder
+            </button>
+            <button class="pill-btn download-btn" id="downloadRecompBtn" style="display:none;" onclick="downloadRecomp()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+              Download Switch2Recomp
+            </button>
+          </div>
+        </div>
+
+        <div class="utility-dock">
+          <div class="util-pill liquid-glass" title="Refresh Status" onclick="refreshStatus()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          </div>
+          <div class="util-pill liquid-glass" title="Open Folder" onclick="runCmd('open_dir')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 012-2h4l2 2h8a2 2 0 012 2v1"/><path d="M3 9l2 10a2 2 0 002 2h12a2 2 0 002-2l1-7H8"/></svg>
+          </div>
+          <div class="util-pill liquid-glass" title="Settings" onclick="openSettings()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06A1.7 1.7 0 0015 19.4a1.7 1.7 0 00-1 1.56V21a2 2 0 11-4 0v-.04A1.7 1.7 0 009 19.4a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-1.56-1H3a2 2 0 110-4h.04A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-1.56V3a2 2 0 114 0v.04A1.7 1.7 0 0015 4.6a1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019.4 9v.04a1.7 1.7 0 001.56 1H21a2 2 0 110 4h-.04a1.7 1.7 0 00-1.56 1z"/></svg>
+          </div>
+          <div class="util-pill liquid-glass quit" title="Quit" onclick="quitHub()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1011.2 0"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div class="hint"><span class="kbd">&larr;</span><span class="kbd">&rarr;</span> Navigate &bull; Double-click / <span class="kbd">Enter</span> / <span class="kbd">A</span> Launch &bull; <span class="kbd">Esc</span> / <span class="kbd">B</span> Close</div>
+        <div class="hint"><span class="kbd">A</span> <span id="footerAction">Play</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast liquid-glass" id="toast"></div>
+
+  <div class="modal-overlay" id="settingsModal" aria-hidden="true">
+    <div class="settings-modal liquid-glass">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button class="pill-btn secondary-btn" style="padding:7px 14px;font-size:13px;" onclick="closeSettings()">Close</button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><strong>Floating Particles</strong><small>Golden &amp; cyan bokeh dust motes</small></div>
+        <div class="switch on" id="toggleParticles" role="switch" aria-checked="true" onclick="toggleSetting('particles')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><strong>Glass Blur</strong><small>Liquid Glass backdrop intensity</small></div>
+        <div class="segmented" id="segBlur">
+          <div class="seg-btn" data-blur="14">14px</div>
+          <div class="seg-btn active" data-blur="28">28px</div>
+          <div class="seg-btn" data-blur="42">42px</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><strong>Accent Tint</strong><small>Glow and highlight palette</small></div>
+        <div class="segmented" id="segTint">
+          <div class="seg-btn active" data-tint="island">Island Sunset</div>
+          <div class="seg-btn" data-tint="cobalt">PS5 Cobalt</div>
+          <div class="seg-btn" data-tint="mint">Mint Breeze</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><strong>Web Audio UI Chimes</strong><small>Subtle tones on navigation and launch</small></div>
+        <div class="switch on" id="toggleSound" role="switch" aria-checked="true" onclick="toggleSetting('sound')"></div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label"><strong>Switch2Recomp</strong><small>Install or update the native recompiler binary</small></div>
+        <button class="pill-btn secondary-btn" id="settingsDownloadBtn" style="padding:10px 16px;font-size:13px;" onclick="downloadRecomp()">Download / Update Switch2Recomp</button>
+      </div>
+      <div class="modal-foot">
+        <button class="pill-btn play-btn" onclick="closeSettings()">Done</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ---------- Inline SVG icon library (zero external images) ---------- */
+const ICONS = {
+  island: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="islandSky" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#ffcf7d"/><stop offset=".55" stop-color="#ff8f5c"/><stop offset="1" stop-color="#6a63d8"/>
+      </linearGradient>
+      <linearGradient id="islandSea" x1="10" y1="40" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#57c8ff"/><stop offset="1" stop-color="#2f6fe0"/>
+      </linearGradient>
+    </defs>
+    <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#islandSky)"/>
+    <circle cx="42" cy="21" r="9" fill="#fff1c4" opacity=".92"/>
+    <circle cx="42" cy="21" r="13" stroke="#fff1c4" stroke-opacity=".35" stroke-width="1.5"/>
+    <path d="M10 42c8-3 15-10 22-10 8 0 15 6 22 10v19H10z" fill="url(#islandSea)"/>
+    <path d="M15 42c5-6 11-9 18-9s13 3 18 9z" fill="#f6d089"/>
+    <path d="M31 36c1-7 3-13 6-18" stroke="#7a4a2b" stroke-width="3" stroke-linecap="round"/>
+    <path d="M37 18c-5-3-10-2-13 1 4 0 8 1 11 3M37 18c0-5 3-9 7-11-1 4-3 7-5 10M37 18c5-2 10 0 12 4-4-1-8-1-11-2M37 18c-2 3-3 7-2 10 2-3 4-6 5-8" fill="#2c9c6b" stroke="#2c9c6b" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M13 49c4-2 7-2 11 0s7 2 11 0 7-2 11 0M18 55c4-2 7-2 11 0s7 2 11 0" stroke="#e4f9ff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+  folder: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <defs><linearGradient id="folderG" x1="8" y1="14" x2="54" y2="52" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe0a8"/><stop offset="1" stop-color="#ff9f57"/></linearGradient></defs>
+    <path d="M7 18a5 5 0 015-5h13l5 6h22a5 5 0 015 5v25a5 5 0 01-5 5H12a5 5 0 01-5-5z" fill="url(#folderG)"/>
+    <path d="M7 27h50v22a5 5 0 01-5 5H12a5 5 0 01-5-5z" fill="#ffc075"/>
+    <path d="M11 29h42v19a2 2 0 01-2 2H13a2 2 0 01-2-2z" fill="#ffe3b5" fill-opacity=".35"/>
+  </svg>`,
+  hammer: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <defs><linearGradient id="hammerG" x1="14" y1="12" x2="52" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#a6e6ff"/><stop offset="1" stop-color="#4388ff"/></linearGradient></defs>
+    <path d="M19 45L42 22l5 5-23 23a3.5 3.5 0 01-5-5z" fill="#d89b62"/>
+    <path d="M33 11l13-3a3 3 0 013 3l3 13-7 7-15-15z" fill="url(#hammerG)"/>
+    <path d="M53 32l1.5 4.5L59 38l-4.5 1.5L53 44l-1.5-4.5L47 38l4.5-1.5z" fill="#ffd97a"/>
+    <path d="M15 16l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#9ce8ff"/>
+  </svg>`,
+  folderOpen: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <defs><linearGradient id="openG" x1="8" y1="14" x2="54" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#9ef7d7"/><stop offset="1" stop-color="#38b9a4"/></linearGradient></defs>
+    <path d="M7 19a5 5 0 015-5h13l5 6h20a5 5 0 015 5v5H7z" fill="#6fe0c2"/>
+    <path d="M7 30h50L52 50a5 5 0 01-5 4H12a5 5 0 01-5-4z" fill="url(#openG)"/>
+    <path d="M11 33h42l-1.4 7H12z" fill="#eafff7" fill-opacity=".35"/>
+  </svg>`,
+  gear: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <defs><linearGradient id="gearG" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#dbe9ff"/><stop offset="1" stop-color="#7da8ff"/></linearGradient></defs>
+    <path d="M27 6h10l1.7 7.2c1.7.5 3.3 1.2 4.8 2.1l6.6-3.3 7.1 7.1-3.3 6.6c.9 1.5 1.6 3.1 2.1 4.8L57 32v10l-7.2 1.7c-.5 1.7-1.2 3.3-2.1 4.8l3.3 6.6-7.1 7.1-6.6-3.3c-1.5.9-3.1 1.6-4.8 2.1L37 58H27l-1.7-7.2a20 20 0 01-4.8-2.1l-6.6 3.3-7.1-7.1 3.3-6.6a20 20 0 01-2.1-4.8L7 42V32l7.2-1.7c.5-1.7 1.2-3.3 2.1-4.8l-3.3-6.6 7.1-7.1 6.6 3.3c1.5-.9 3.1-1.6 4.8-2.1z" fill="url(#gearG)"/>
+    <circle cx="32" cy="32" r="10" fill="#142247"/><circle cx="32" cy="32" r="6" fill="#8fc7ff"/>
+  </svg>`
+};
+
+const TILES = [
+  { title: "Tomodachi Life: Living the Dream", caption: "Tomodachi Life", hint: "Native x64 Edition", icon: "island", cmd: "play", action: "Play" },
+  { title: "Select Data Folder", caption: "Select Data Folder", hint: "Choose your game data path", icon: "folder", cmd: "pick_folder", action: "Select Folder" },
+  { title: "Compile / Rebuild", caption: "Compile / Rebuild", hint: "Rebuild native x64 binary", icon: "hammer", cmd: "build", action: "Build" },
+  { title: "Game & Save Folder", caption: "Game & Save Folder", hint: "Open compiled output", icon: "folderOpen", cmd: "open_dir", action: "Open Folder" },
+  { title: "Settings", caption: "Settings", hint: "Glass, particles & audio", icon: "gear", cmd: "settings", action: "Settings" }
+];
+
+let sel = 0;
+let activeTab = "hub";
+let lastActivate = 0;
+let serverStatus = null;
+const prefs = { particles: true, blur: 28, tint: "island", sound: true };
+
+try {
+  const saved = JSON.parse(localStorage.getItem("tomodachi_hub_prefs") || "null");
+  if (saved) Object.assign(prefs, saved);
+} catch (e) {}
+
+/* ---------- Audio chimes (Web Audio API) ---------- */
+let audioCtx = null;
+function chime(type) {
+  if (!prefs.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const notes = type === "confirm" ? [523.25, 783.99] : type === "close" ? [587.33, 392.0] : [659.25];
+    notes.forEach((f, i) => {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.value = f;
+      const t = now + i * 0.07;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.09, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.24);
+    });
+  } catch (e) {}
+}
+
+/* ---------- API ---------- */
+async function api(cmd) {
+  const r = await fetch("/api?cmd=" + encodeURIComponent(cmd), { cache: "no-store" });
+  const text = await r.text();
+  try { return text ? JSON.parse(text) : {}; } catch (e) { return {}; }
+}
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+async function refreshStatus() {
+  try {
+    const data = await api("status");
+    serverStatus = data;
+    if (typeof data.blur === "number" && [14, 28, 42].includes(data.blur)) setBlur(data.blur, false);
+    if (typeof data.particles === "boolean") setParticles(data.particles, false);
+    if (typeof data.sound === "boolean") setSound(data.sound, false);
+    if (["island", "cobalt", "mint"].includes(data.tint)) setTint(data.tint, false);
+    const dataInfo = data.data_path ? "Data: " + data.data_path : "Data folder not selected";
+    const recompMissing = data.recomp_installed === false;
+    document.getElementById("downloadRecompBtn").style.display = recompMissing ? "" : "none";
+    document.getElementById("heroSub").textContent = data.ready
+      ? "Ready to Launch • TomodachiLife.exe • " + dataInfo
+      : recompMissing
+        ? "Switch2Recomp required • Download Switch2Recomp • " + dataInfo
+        : "Build required • Run Compile / Rebuild • " + dataInfo;
+    render();
+    chime("move");
+    return data;
+  } catch (e) {
+    document.getElementById("heroSub").textContent = "Launcher server offline • Start Launch_Tomodachi_Hub.bat";
+    return null;
+  }
+}
+async function downloadRecomp() {
+  toast("Downloading Switch2Recomp...");
+  try {
+    const data = await api("download_recomp");
+    if (data && data.status === "browser_opened") {
+      toast("Opened the Switch2Recomp releases page in your browser");
+    } else {
+      toast("Switch2Recomp installed");
+    }
+  } catch (e) {
+    toast("Could not reach hub server");
+  }
+  await refreshStatus();
+}
+async function runCmd(cmd) {
+  if (cmd === "settings") { openSettings(); return; }
+  const messages = {
+    play: "Launching Tomodachi Life...",
+    pick_folder: "Opening folder picker...",
+    build: "Starting Compile / Rebuild...",
+    open_dir: "Opening Game & Save Folder...",
+    status: "Refreshing status..."
+  };
+  toast(messages[cmd] || "Working...");
+  try {
+    const data = cmd === "status" ? await refreshStatus() : await api(cmd);
+    if (cmd === "pick_folder" && data && data.status === "picked") {
+      toast("Data folder: " + (data.path || "updated"));
+      refreshStatus();
+    }
+    if (cmd === "status") toast("Status refreshed");
+  } catch (e) { toast("Could not reach hub server"); }
+}
+async function quitHub() {
+  toast("Quitting Tomodachi Hub...");
+  try { await api("quit"); } catch (e) {}
+  setTimeout(() => { try { window.close(); } catch (e) {} }, 300);
+}
+
+/* ---------- Tile rendering ---------- */
+function render() {
+  const row = document.getElementById("tileRow");
+  row.innerHTML = "";
+  TILES.forEach((t, idx) => {
+    const el = document.createElement("div");
+    el.className = "tile liquid-glass" + (idx === sel ? " selected" : "");
+    const missingBadge = t.cmd === "build" && serverStatus && serverStatus.recomp_installed === false
+      ? '<span class="tile-badge">Missing</span>' : "";
+    el.innerHTML = ICONS[t.icon] + missingBadge + `<div class="tile-caption">${t.caption}</div>`;
+    el.onclick = () => {
+      if (activeTab !== "hub") setTab("hub");
+      if (idx === sel) activate(idx);
+      else { sel = idx; chime("move"); render(); }
+    };
+    el.ondblclick = () => { sel = idx; activate(idx); };
+    row.appendChild(el);
+    if (idx === sel) {
+      const label = document.createElement("div");
+      label.className = "tile-inline-title";
+      label.innerHTML = `<strong>${t.title}</strong><span>${t.hint}</span>`;
+      row.appendChild(label);
+    }
+  });
+  const cur = TILES[sel];
+  document.getElementById("primaryLabel").textContent = cur.action;
+  document.getElementById("footerAction").textContent = cur.action;
+}
+function activate(idx, force = false) {
+  const now = Date.now();
+  if (!force && now - lastActivate < 380) return;
+  lastActivate = now;
+  sel = idx;
+  render();
+  chime("confirm");
+  runCmd(TILES[idx].cmd);
+}
+function setTab(name) {
+  activeTab = name;
+  document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  document.getElementById("hubView").style.display = name === "hub" ? "" : "none";
+  document.getElementById("toolsView").classList.toggle("active", name === "tools");
+  chime("move");
+}
+document.querySelectorAll(".nav-tab").forEach(t => t.onclick = () => setTab(t.dataset.tab));
+document.querySelectorAll(".tool-card").forEach(c => c.onclick = () => runCmd(c.dataset.cmd));
+
+/* ---------- Settings modal & preferences ---------- */
+function persist() { try { localStorage.setItem("tomodachi_hub_prefs", JSON.stringify(prefs)); } catch (e) {} }
+function applyPrefs() {
+  document.documentElement.style.setProperty("--glass-blur", prefs.blur + "px");
+  document.body.dataset.tint = prefs.tint;
+  document.getElementById("toggleParticles").classList.toggle("on", prefs.particles);
+  document.getElementById("toggleParticles").setAttribute("aria-checked", String(prefs.particles));
+  document.getElementById("toggleSound").classList.toggle("on", prefs.sound);
+  document.getElementById("toggleSound").setAttribute("aria-checked", String(prefs.sound));
+  document.querySelectorAll("#segBlur .seg-btn").forEach(b => b.classList.toggle("active", +b.dataset.blur === prefs.blur));
+  document.querySelectorAll("#segTint .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.tint === prefs.tint));
+  if (!prefs.particles) { const c = document.getElementById("particles"); c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+}
+function setParticles(v, save = true) { prefs.particles = v; if (save) persist(); applyPrefs(); chime("move"); }
+function setSound(v, save = true) { prefs.sound = v; if (save) persist(); applyPrefs(); if (v) chime("move"); }
+function setBlur(v, save = true) { prefs.blur = v; if (save) persist(); applyPrefs(); chime("move"); }
+function setTint(v, save = true) { prefs.tint = v; if (save) persist(); applyPrefs(); chime("move"); }
+function toggleSetting(key) { if (key === "particles") setParticles(!prefs.particles); else setSound(!prefs.sound); }
+document.querySelectorAll("#segBlur .seg-btn").forEach(b => b.onclick = () => setBlur(+b.dataset.blur));
+document.querySelectorAll("#segTint .seg-btn").forEach(b => b.onclick = () => setTint(b.dataset.tint));
+function openSettings() { document.getElementById("settingsModal").classList.add("open"); document.getElementById("settingsModal").setAttribute("aria-hidden", "false"); chime("move"); }
+function closeSettings() { document.getElementById("settingsModal").classList.remove("open"); document.getElementById("settingsModal").setAttribute("aria-hidden", "true"); chime("close"); }
+document.getElementById("settingsModal").addEventListener("click", e => { if (e.target.id === "settingsModal") closeSettings(); });
+
+/* ---------- Keyboard controls ---------- */
+function move(delta) {
+  if (activeTab !== "hub") setTab("hub");
+  sel = (sel + delta + TILES.length) % TILES.length;
+  chime("move"); render();
+}
+function confirmAction() {
+  if (document.getElementById("settingsModal").classList.contains("open")) { closeSettings(); return; }
+  if (activeTab === "tools") { runCmd("build"); return; }
+  activate(sel);
+}
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (document.getElementById("settingsModal").classList.contains("open")) closeSettings(); else if (activeTab === "tools") setTab("hub"); return; }
+  if (e.key === "ArrowRight") { e.preventDefault(); move(1); }
+  if (e.key === "ArrowLeft")  { e.preventDefault(); move(-1); }
+  if (e.key === "Enter")      { e.preventDefault(); confirmAction(); }
+});
+
+/* ---------- Gamepad API ---------- */
+let gpPrev = {}, gpRepeat = { left: 0, right: 0 };
+function pollGamepad(now) {
+  if (!navigator.getGamepads) return;
+  const pads = navigator.getGamepads();
+  let gp = null;
+  for (const p of pads) if (p && p.connected) { gp = p; break; }
+  if (!gp) { gpPrev = {}; return; }
+  const btn = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  const a = btn(0), b = btn(1), left = btn(14), right = btn(15);
+  const axis = gp.axes[0] || 0;
+  const stickLeft = axis < -0.55, stickRight = axis > 0.55;
+  const moveLeft = left || stickLeft, moveRight = right || stickRight;
+
+  if (a && !gpPrev.a) {
+    chime("confirm");
+    if (document.getElementById("settingsModal").classList.contains("open")) closeSettings();
+    else confirmAction();
+  }
+  if (b && !gpPrev.b && document.getElementById("settingsModal").classList.contains("open")) closeSettings();
+
+  const dir = (d, pressed) => {
+    if (pressed) {
+      if (!gpPrev[d] || now - gpRepeat[d] > (gpPrev[d] ? 130 : 0)) { move(d === "left" ? -1 : 1); gpRepeat[d] = now; }
+    }
+  };
+  dir("left", moveLeft); dir("right", moveRight);
+  gpPrev = { a, b, left: moveLeft, right: moveRight };
+}
+
+/* ---------- Live clock ---------- */
+function updateClock() {
+  document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+updateClock(); setInterval(updateClock, 10000);
+
+/* ---------- Full-screen bokeh particle canvas ---------- */
+const c = document.getElementById("particles"), ctx = c.getContext("2d");
+let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = c.width = Math.floor(innerWidth * dpr);
+  H = c.height = Math.floor(innerHeight * dpr);
+  c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px";
+}
+resize(); addEventListener("resize", resize);
+const motes = Array.from({ length: 72 }, (_, i) => ({
+  x: Math.random(), y: Math.random(),
+  r: (2 + Math.random() * 7) * dpr,
+  vx: (0.006 + Math.random() * 0.016) * (i % 5 === 0 ? -1 : 1),
+  vy: -(0.004 + Math.random() * 0.012),
+  gold: i % 3 !== 0,
+  phase: Math.random() * Math.PI * 2,
+  sway: 0.008 + Math.random() * 0.016
+}));
+function drawParticles(t) {
+  ctx.clearRect(0, 0, W, H);
+  if (!prefs.particles) return;
+  const s = t * 0.001;
+  for (const p of motes) {
+    const x = (((p.x + s * p.vx + Math.sin(s * 0.6 + p.phase) * p.sway) % 1 + 1) % 1) * W;
+    const y = (((p.y + s * p.vy) % 1 + 1) % 1) * H;
+    const a = 0.16 + 0.28 * (0.5 + 0.5 * Math.sin(s * 1.5 + p.phase));
+    const rad = p.r;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    if (p.gold) {
+      g.addColorStop(0, `rgba(255, 232, 168, ${a})`);
+      g.addColorStop(0.45, `rgba(255, 186, 96, ${a * 0.55})`);
+      g.addColorStop(1, "rgba(255, 160, 70, 0)");
+    } else {
+      g.addColorStop(0, `rgba(196, 245, 255, ${a})`);
+      g.addColorStop(0.45, `rgba(100, 210, 255, ${a * 0.55})`);
+      g.addColorStop(1, "rgba(80, 180, 255, 0)");
+    }
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  }
+}
+function frame(t) { drawParticles(t); pollGamepad(t); requestAnimationFrame(frame); }
+
+applyPrefs();
+render();
+refreshStatus();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
