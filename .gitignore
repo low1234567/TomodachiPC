@@ -1,19 +1,10 @@
-extracted/
-generated/
-build/
-cache/
-*.nsp
-*.xci
-*.nca
-*.nro
-*.nso
-*.dll
-*.exe
-*.o
-*.a
-larecomp.ini
-larecomp.log
-nstool extract/
-tomodachi life nsp/
-*_clean.txt
-*_symbols.csv
+# Ignore everything in the working directory by default
+*
+
+# Allow ONLY TomodachiPC launcher & repository documentation files
+!.gitignore
+!README.md
+!LICENSE
+!Launch_Tomodachi_Hub.bat
+!hub_server.py
+!ps5_launcher.html
