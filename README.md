@@ -6,10 +6,8 @@
 
 Built on top of **[Switch2Recomp](https://github.com "Switch2Recomp on GitHub")** and engineered with a **PlayStation 5 Home Menu** spatial layout fused with **Apple iOS 26 Liquid Glass** optical translucency.
 
-![Platform](https://badgen.net)
-![Python](https://badgen.net)
-![UI Style](https://badgen.net)
-![License](https://badgen.net)
+`Windows x64` &bull; `Python 3.8+` &bull; `PS5 + iOS 26 Liquid Glass` &bull; `MIT License`
+
 
 
 </div>
